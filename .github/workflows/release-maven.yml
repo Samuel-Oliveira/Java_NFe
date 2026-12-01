@@ -43,7 +43,15 @@ jobs:
             exit 1
           fi
           mvn -v
-          POM_VERSION=$(mvn -q -DforceStdout help:evaluate -Dexpression=project.version)
+          # maven-help-plugin com versao fixa: sem ela o Maven pega a ultima, e a 3.6.0
+          # (17/11/2026) fez esta etapa falhar no release da 4.3.2. Sem o -q na segunda
+          # tentativa, o erro do Maven aparece no log em vez de sumir no $(...).
+          HELP=org.apache.maven.plugins:maven-help-plugin:3.5.1:evaluate
+          if ! POM_VERSION=$(mvn -q -DforceStdout $HELP -Dexpression=project.version); then
+            mvn $HELP -Dexpression=project.version || true
+            echo "Nao foi possivel ler a versao do pom; nada foi publicado." >&2
+            exit 1
+          fi
           if [ "$VERSION" != "$POM_VERSION" ]; then
             echo "Versao pedida ($VERSION) difere da do pom ($POM_VERSION)." >&2
             echo "Ajuste o pom e refaca a tag; nada foi publicado." >&2
