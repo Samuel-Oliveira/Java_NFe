@@ -6,7 +6,9 @@ import com.openhtmltopdf.util.XRLog;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.PDFTextStripperByArea;
+import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -188,6 +190,59 @@ class ImpressaoDanfeV2UtilTest {
     }
 
     @Test
+    void tipoDeRegimeDeApuracaoSaiDoXml() {
+        String comRegime = xml.replace("<CRT>3</CRT>", "<CRT>3</CRT><tpRegimeIBSCBS>4</tpRegimeIBSCBS>");
+        assertNotEquals(xml, comRegime);
+
+        String html = ImpressaoDanfeV2Util.gerarHtml(ImpressaoDanfeV2Util.impressaoPadraoNFe(comRegime));
+        assertEquals("4 - OPÇÃO PENDENTE PELO SIMPLES NACIONAL - COM REGIME REGULAR",
+                valorDoCampo(html, "TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS"));
+
+        String semRegime = ImpressaoDanfeV2Util.gerarHtml(ImpressaoDanfeV2Util.impressaoPadraoNFe(xml));
+        assertEquals("", valorDoCampo(semRegime, "TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS"),
+                "sem a tag no XML o campo fica vazio");
+    }
+
+    @Test
+    void parametroDoTipoDeRegimeDeApuracaoTemPrioridadeSobreOXml() {
+        String comRegime = xml.replace("<CRT>3</CRT>", "<CRT>3</CRT><tpRegimeIBSCBS>4</tpRegimeIBSCBS>");
+        ImpressaoDanfeV2DTO impressao = ImpressaoDanfeV2Util.impressaoPadraoNFe(comRegime);
+        assertEquals("4 - OPÇÃO PENDENTE PELO SIMPLES NACIONAL - COM REGIME REGULAR",
+                valorDoCampo(ImpressaoDanfeV2Util.gerarHtml(impressao), "TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS"),
+                "pré-condição: sem o parâmetro o campo vem do XML");
+        impressao.getParametros().put(ImpressaoDanfeV2Util.PARAM_TIPO_REGIME_APURACAO, "TEXTO DA APLICAÇÃO");
+
+        assertEquals("TEXTO DA APLICAÇÃO",
+                valorDoCampo(ImpressaoDanfeV2Util.gerarHtml(impressao), "TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS"));
+    }
+
+    @Test
+    void parametroVazioDoTipoDeRegimeDeApuracaoDeixaOCampoEmBranco() {
+        String comRegime = xml.replace("<CRT>3</CRT>", "<CRT>3</CRT><tpRegimeIBSCBS>4</tpRegimeIBSCBS>");
+        ImpressaoDanfeV2DTO impressao = ImpressaoDanfeV2Util.impressaoPadraoNFe(comRegime);
+        assertEquals("4 - OPÇÃO PENDENTE PELO SIMPLES NACIONAL - COM REGIME REGULAR",
+                valorDoCampo(ImpressaoDanfeV2Util.gerarHtml(impressao), "TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS"),
+                "pré-condição: sem o parâmetro o campo vem do XML");
+        impressao.getParametros().put(ImpressaoDanfeV2Util.PARAM_TIPO_REGIME_APURACAO, "");
+
+        assertEquals("", valorDoCampo(ImpressaoDanfeV2Util.gerarHtml(impressao),
+                "TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS"));
+    }
+
+    @Test
+    void tipoRegimeApuracaoDescreveOsQuatroCodigosDoSchema() {
+        FormatadorDanfeV2 fmt = new FormatadorDanfeV2();
+        assertEquals("1 - SIMPLES NACIONAL - COM REGIME REGULAR", fmt.tipoRegimeApuracao("1"));
+        assertEquals("2 - OPÇÃO PENDENTE PELO SIMPLES NACIONAL - SEM REGIME REGULAR", fmt.tipoRegimeApuracao("2"));
+        assertEquals("3 - OPÇÃO PENDENTE PELO SN (EXCESSO SUBLIMITE) - SEM REGIME REGULAR",
+                fmt.tipoRegimeApuracao("3"));
+        assertEquals("4 - OPÇÃO PENDENTE PELO SIMPLES NACIONAL - COM REGIME REGULAR", fmt.tipoRegimeApuracao("4"));
+        assertEquals("9", fmt.tipoRegimeApuracao("9"), "fora da enumeração devolve o código");
+        assertEquals("", fmt.tipoRegimeApuracao(null));
+        assertEquals("", fmt.tipoRegimeApuracao("  "));
+    }
+
+    @Test
     void valorUnitarioImprimeTodasAsCasasDoXml() {
         assertEquals("13,00", new FormatadorDanfeV2().valorUnitario("13.000000"));
         assertEquals("5,899", new FormatadorDanfeV2().valorUnitario("5.8990"));
@@ -254,6 +309,21 @@ class ImpressaoDanfeV2UtilTest {
         byte[] pdfPaisagem = ImpressaoDanfeV2Util.impressaoPdfByte(paisagem);
         assertTrue(folhas(pdfPaisagem) > folhas(pdfRetrato), "paisagem cabe menos itens por folha");
         assertTrue(textoDaUltimaFolha(pdfPaisagem, 0f, 0.25f).contains("DANFE"));
+    }
+
+    @Test
+    void canhotoEmPaisagemSoNaPrimeiraFolha() throws IOException {
+        // Com mais de uma folha o canhoto girado ia para a 2ª folha (cortado) e a 1ª saía sem ele
+        ImpressaoDanfeV2DTO paisagem = ImpressaoDanfeV2Util.impressaoPadraoNFe(xml50Itens);
+        paisagem.setOrientacao(OrientacaoDanfeEnum.PAISAGEM);
+        byte[] pdf = ImpressaoDanfeV2Util.impressaoPdfByte(paisagem);
+        assertTrue(folhas(pdf) >= 2);
+        assertTrue(textoDaFolha(pdf, 0).contains("RECEBEMOS DE"), "canhoto na 1ª folha");
+        assertTrue(textoDaFolha(pdf, 0).contains("DATA DE RECEBIMENTO"), "canhoto na 1ª folha");
+        for (int folha = 1; folha < folhas(pdf); folha++) {
+            assertFalse(textoDaFolha(pdf, folha).contains("RECEBEMOS DE"), "canhoto fora da folha " + (folha + 1));
+            assertFalse(textoDaFolha(pdf, folha).contains("DATA DE RECEBIMENTO"), "canhoto fora da folha " + (folha + 1));
+        }
     }
 
     @Test
@@ -325,6 +395,11 @@ class ImpressaoDanfeV2UtilTest {
         assertEquals("1,01", fmt.valor("1.005"), "HALF_UP, não HALF_EVEN");
         assertEquals("18,00%", fmt.aliquota("18.00"));
         assertEquals("12.345.678/0001-95", fmt.documento("12345678000195"));
+        assertEquals("12.ABC.345/0001-95", fmt.documento("12ABC345000195"), "CNPJ alfanumérico, não CPF");
+        assertEquals("12.ABC.345/0001-95", fmt.documento("12.abc.345/0001-95"));
+        assertEquals("123.456.789-09", fmt.documento("12345678909"));
+        assertEquals("3526 1212 ABC3 4500 0195 5500 2000 0007 8910 0000 7890",
+                fmt.chave("35261212ABC345000195550020000007891000007890"), "chave com CNPJ alfanumérico, com as letras");
         assertEquals("000.000.123", fmt.numeroNota("123"));
         assertEquals("001", fmt.serie("1"));
         assertEquals("25/12/2026 10:30:00", fmt.dataHora("2026-12-25T10:30:00-03:00"));
@@ -344,6 +419,26 @@ class ImpressaoDanfeV2UtilTest {
     private static int folhas(byte[] pdf) throws IOException {
         try (PDDocument documento = PDDocument.load(pdf)) {
             return documento.getNumberOfPages();
+        }
+    }
+
+    /**
+     * Glifos de uma folha (0 = primeira) na ordem em que foram desenhados. O getText() do PDFTextStripper não
+     * devolve o texto girado do canhoto em paisagem; colhendo cada glifo, ele vem inteiro.
+     */
+    private static String textoDaFolha(byte[] pdf, int folha) throws IOException {
+        try (PDDocument documento = PDDocument.load(pdf)) {
+            StringBuilder glifos = new StringBuilder();
+            PDFTextStripper stripper = new PDFTextStripper() {
+                @Override
+                protected void processTextPosition(TextPosition texto) {
+                    glifos.append(texto.getUnicode());
+                }
+            };
+            stripper.setStartPage(folha + 1);
+            stripper.setEndPage(folha + 1);
+            stripper.getText(documento);
+            return glifos.toString();
         }
     }
 

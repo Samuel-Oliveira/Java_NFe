@@ -138,14 +138,31 @@ public class XmlNfeUtil {
         return XmlNfeUtil.objectToXml(nfeProc);
     }
 
+    private static final java.util.regex.Pattern CDATA_ESCAPADO =
+            java.util.regex.Pattern.compile("&lt;!\\[CDATA\\[(.*?)]]&gt;", java.util.regex.Pattern.DOTALL);
+
+    /**
+     * Desfaz o escape de "&amp;lt;" e "&amp;gt;" somente dentro de secoes CDATA (ex.: qrCode da NFC-e).
+     * Fora de CDATA o escape deve ser mantido, pois textos como o xMotivo da SEFAZ
+     * ("CFOP de operacao interna e idDest &lt;&gt; 1") gerariam XML invalido.
+     */
+    private static String desescapaCdata(String xml) {
+        java.util.regex.Matcher m = CDATA_ESCAPADO.matcher(xml);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            String conteudo = m.group(1).replace("&lt;", "<").replace("&gt;", ">");
+            m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement("<![CDATA[" + conteudo + "]]>"));
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
     private static String replacesNfe(String xml) {
 
-        return xml.replace("<!\\[CDATA\\[<!\\[CDATA\\[", "<!\\[CDATA\\[")
+        return desescapaCdata(xml).replace("<!\\[CDATA\\[<!\\[CDATA\\[", "<!\\[CDATA\\[")
                 .replace("\\]\\]>\\]\\]>", "\\]\\]>")
                 .replace("ns2:", "")
                 .replace("ns3:", "")
-                .replace("&lt;", "<")
-                .replace("&gt;", ">")
                 .replace("<Signature>", "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\">")
                 .replace(" xmlns:ns2=\"http://www.w3.org/2000/09/xmldsig#\"", "")
                 .replace(" xmlns=\"\" xmlns:ns3=\"http://www.portalfiscal.inf.br/nfe\"", "")

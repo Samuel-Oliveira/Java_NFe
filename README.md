@@ -1,4 +1,4 @@
-# Java-NFe [![MIT License](https://img.shields.io/github/license/Samuel-Oliveira/Java_NFe.svg) ](https://github.com/Samuel-Oliveira/Java_NFe/blob/master/LICENSE) [![Maven Central](https://img.shields.io/maven-central/v/br.com.swconsultoria/java-nfe.svg?label=Maven%20Central)](https://search.maven.org/artifact/br.com.swconsultoria/java-nfe/4.3.1/jar) [![Coverage Status](https://coveralls.io/repos/github/Samuel-Oliveira/Java_NFe/badge.svg?branch=master)](https://coveralls.io/github/Samuel-Oliveira/Java_NFe?branch=master)
+# Java-NFe [![MIT License](https://img.shields.io/github/license/Samuel-Oliveira/Java_NFe.svg) ](https://github.com/Samuel-Oliveira/Java_NFe/blob/master/LICENSE) [![Maven Central](https://img.shields.io/maven-central/v/br.com.swconsultoria/java-nfe.svg?label=Maven%20Central)](https://search.maven.org/artifact/br.com.swconsultoria/java-nfe/4.3.2/jar) [![Coverage Status](https://coveralls.io/repos/github/Samuel-Oliveira/Java_NFe/badge.svg?branch=master)](https://coveralls.io/github/Samuel-Oliveira/Java_NFe?branch=master)
 Biblioteca Java para consumo do WebService de NFe/NFCe
 
 ### Powered by
@@ -22,7 +22,7 @@ Para Iniciar :
 <dependency>
     <groupId>br.com.swconsultoria</groupId>
     <artifactId>java-nfe</artifactId>
-    <version>4.3.1</version>
+    <version>4.3.2</version>
 </dependency>
 ```
 
@@ -34,11 +34,16 @@ repositories {
     }
 }
 dependencies {
-    implementation "br.com.swconsultoria:java-nfe:4.3.1"
+    implementation "br.com.swconsultoria:java-nfe:4.3.2"
 }
 ```
 
 Veja a Wiki https://github.com/Samuel-Oliveira/Java_NFe/wiki, para ter um Tutorial Completo.
+
+- Impressão (DANFE NF-e, DANFE NFC-e, DANFE Simplificado Tipo 2 e CC-e): Thymeleaf → PDF, pelo
+  `ImpressaoDanfeV2Util`. As bibliotecas de impressão (`thymeleaf`, `openhtmltopdf-pdfbox` e `zxing`) vêm junto
+  com o `java-nfe`, sem declarar nada. Manual em [docs/MANUAL-DANFE-V2.md](docs/MANUAL-DANFE-V2.md).
+  A impressão Jasper foi removida na 4.3.2: veja o [MIGRATION.md](MIGRATION.md).
 
 ________________________________________________________________________________________________
 
@@ -57,6 +62,13 @@ Resumo: `pwsh scripts/migrate.ps1 -ProjectRoot . -BumpPom` (ou `bash scripts/mig
 ________________________________________________________________________________________________
 
 # Historico de Versões
+
+## v4.3.2 - Impressao so em Thymeleaf
+- **Quebra de compatibilidade:** impressao Jasper removida (`ImpressaoNfeUtil`, `ImpressaoDTO`, `JasperNFeEnum`, `jasperreports`, `barbecue`). Troca de cada chamada no [MIGRATION.md](MIGRATION.md); quem tem `.jasper` proprio pode ficar na 4.3.1
+- DANFE NFC-e, DANFE Simplificado Tipo 2 (NT 2026.003) e CC-e em Thymeleaf, pelo `ImpressaoDanfeV2Util`
+- Dependencias de impressao vem por transitividade, sem declarar nada
+- DANFE v2: canhoto em paisagem com mais de uma folha, CNPJ e chave alfanumericos, QR Code com zona de silencio, tipo de regime de apuracao do IBS/CBS lido do XML
+- Retorno da SEFAZ com `<` ou `>` no texto nao gera mais `nfeProc` invalido
 
 ## v4.3.1 - Schemas PL 010h
 - Schemas atualizados para o PL 010h v1.03, com a NT 2026.005 (Simples Nacional): campos tpRegimeIBSCBS e cAtivSN, grupo gTribSN e evento 412140

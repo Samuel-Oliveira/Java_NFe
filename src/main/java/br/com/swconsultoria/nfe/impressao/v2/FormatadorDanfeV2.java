@@ -91,16 +91,19 @@ public class FormatadorDanfeV2 {
         return sb.length() == 0 ? sb : sb.append(" - ");
     }
 
-    /** CNPJ (14 dígitos) ou CPF (11 dígitos); outros valores são devolvidos como estão. */
+    /**
+     * CNPJ (14 caracteres, inclusive o alfanumérico: 12 letras ou dígitos e 2 dígitos verificadores) ou CPF
+     * (11 dígitos); outros valores são devolvidos como estão.
+     */
     public String documento(String valor) {
         if (vazio(valor)) {
             return "";
         }
-        String d = digitos(valor);
-        if (d.length() == 14) {
+        String d = alfanumericos(valor);
+        if (d.matches("[0-9A-Z]{12}[0-9]{2}")) {
             return d.substring(0, 2) + "." + d.substring(2, 5) + "." + d.substring(5, 8) + "/" + d.substring(8, 12) + "-" + d.substring(12);
         }
-        if (d.length() == 11) {
+        if (d.matches("[0-9]{11}")) {
             return d.substring(0, 3) + "." + d.substring(3, 6) + "." + d.substring(6, 9) + "-" + d.substring(9);
         }
         return valor;
@@ -128,13 +131,13 @@ public class FormatadorDanfeV2 {
         return valor;
     }
 
-    /** Chave de acesso em grupos de 4 dígitos. */
+    /** Chave de acesso em grupos de 4 caracteres (a chave com CNPJ alfanumérico traz letras). */
     public String chave(String valor) {
         if (vazio(valor)) {
             return "";
         }
         StringBuilder sb = new StringBuilder();
-        String d = digitos(valor);
+        String d = alfanumericos(valor);
         for (int i = 0; i < d.length(); i += 4) {
             if (i > 0) {
                 sb.append(' ');
@@ -205,6 +208,99 @@ public class FormatadorDanfeV2 {
         }
     }
 
+    /** Tipo de Regime de Apuração do IBS e da CBS (emit/tpRegimeIBSCBS, NT 2026.005). */
+    public String tipoRegimeApuracao(String valor) {
+        if (vazio(valor)) {
+            return "";
+        }
+        switch (valor) {
+            case "1": return "1 - SIMPLES NACIONAL - COM REGIME REGULAR";
+            case "2": return "2 - OPÇÃO PENDENTE PELO SIMPLES NACIONAL - SEM REGIME REGULAR";
+            case "3": return "3 - OPÇÃO PENDENTE PELO SN (EXCESSO SUBLIMITE) - SEM REGIME REGULAR";
+            case "4": return "4 - OPÇÃO PENDENTE PELO SIMPLES NACIONAL - COM REGIME REGULAR";
+            default: return valor;
+        }
+    }
+
+    /**
+     * Forma de pagamento (pag/detPag/tPag) por extenso, para o DANFE Simplificado Tipo 2. Com 99 (Outros) usa a
+     * descrição do xPag quando informada; código desconhecido devolve o próprio código.
+     */
+    public String formaPagamento(String tPag, String xPag) {
+        if (vazio(tPag)) {
+            return vazio(xPag) ? "" : xPag;
+        }
+        switch (tPag) {
+            case "01": return "Dinheiro";
+            case "02": return "Cheque";
+            case "03": return "Cartão de Crédito";
+            case "04": return "Cartão de Débito";
+            case "05": return "Cartão da Loja";
+            case "10": return "Vale Alimentação";
+            case "11": return "Vale Refeição";
+            case "12": return "Vale Presente";
+            case "13": return "Vale Combustível";
+            case "15": return "Boleto Bancário";
+            case "16": return "Depósito Bancário";
+            case "17": return "PIX";
+            case "18": return "Transferência Bancária";
+            case "19": return "Programa de Fidelidade";
+            case "20": return "PIX";
+            case "21": return "Crédito em Loja";
+            case "22": return "Pagamento Eletrônico";
+            case "90": return "Sem Pagamento";
+            case "99": return vazio(xPag) ? "Outros" : xPag;
+            default: return tPag;
+        }
+    }
+
+    /**
+     * Rótulo da identificação do consumidor do DANFE Simplificado Tipo 2 (Divisão VI), a partir do grupo dest:
+     * "CONSUMIDOR CNPJ:", "CONSUMIDOR CPF:", "CONSUMIDOR ID. ESTRANGEIRO:" ou "CONSUMIDOR NÃO IDENTIFICADO".
+     * O número vem de {@link #documento(String)} sobre o primeiro de CNPJ, CPF e idEstrangeiro.
+     */
+    public String consumidor(Map<String, String> dest) {
+        if (dest != null && !vazio(dest.get("CNPJ"))) {
+            return "CONSUMIDOR CNPJ:";
+        }
+        if (dest != null && !vazio(dest.get("CPF"))) {
+            return "CONSUMIDOR CPF:";
+        }
+        if (dest != null && !vazio(dest.get("idEstrangeiro"))) {
+            return "CONSUMIDOR ID. ESTRANGEIRO:";
+        }
+        return "CONSUMIDOR NÃO IDENTIFICADO";
+    }
+
+    /**
+     * Documento do destinatário (rótulo de {@link #consumidor(Map)} na bobina, "CNPJ / CPF" no A4): CNPJ ou CPF
+     * formatados, ou o idEstrangeiro como veio no XML. Ele não passa por {@link #documento(String)}, que mascararia como
+     * CNPJ um ID estrangeiro de 14 caracteres terminado em 2 dígitos (o IVA sueco SE556677889901, por exemplo) e como
+     * CPF um de 11 dígitos. "" sem destinatário identificado.
+     */
+    public String documentoConsumidor(Map<String, String> dest) {
+        if (dest == null) {
+            return "";
+        }
+        String cnpjCpf = primeiro(dest.get("CNPJ"), dest.get("CPF"));
+        if (!cnpjCpf.isEmpty()) {
+            return documento(cnpjCpf);
+        }
+        return vazio(dest.get("idEstrangeiro")) ? "" : dest.get("idEstrangeiro");
+    }
+
+    /** O valor existe e é diferente de zero (valor não numérico conta como presente). */
+    public boolean naoZero(String valor) {
+        if (vazio(valor)) {
+            return false;
+        }
+        try {
+            return new BigDecimal(valor.trim()).signum() != 0;
+        } catch (NumberFormatException e) {
+            return true;
+        }
+    }
+
     /** Logradouro, número e complemento de um grupo de endereço (emit ou dest): "Rua X, 10 - Sala 2" */
     public String endereco(Map<String, String> grupo) {
         if (grupo == null || vazio(grupo.get("xLgr"))) {
@@ -218,6 +314,31 @@ public class FormatadorDanfeV2 {
             sb.append(" - ").append(grupo.get("xCpl"));
         }
         return sb.toString();
+    }
+
+    /**
+     * Endereço completo de um grupo (emit ou dest), sem o país, numa linha:
+     * "Rua X, 10 - Sala 2, Centro, São Paulo - SP, CEP 01001-000". Partes ausentes são omitidas.
+     */
+    public String enderecoCompleto(Map<String, String> grupo) {
+        if (grupo == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(endereco(grupo));
+        acrescenta(sb, ", ", grupo.get("xBairro"));
+        String municipio = vazio(grupo.get("xMun")) ? "" : grupo.get("xMun")
+                + (vazio(grupo.get("UF")) ? "" : " - " + grupo.get("UF"));
+        acrescenta(sb, ", ", municipio);
+        acrescenta(sb, ", CEP ", cep(grupo.get("CEP")));
+        return sb.toString();
+    }
+
+    /** Junta a parte com o separador; no início da linha, o separador perde a vírgula (", CEP " vira "CEP "). */
+    private static void acrescenta(StringBuilder sb, String separador, String parte) {
+        if (vazio(parte)) {
+            return;
+        }
+        sb.append(sb.length() > 0 ? separador : separador.substring(2)).append(parte);
     }
 
     /**
@@ -249,6 +370,11 @@ public class FormatadorDanfeV2 {
 
     private static String digitos(String valor) {
         return valor.replaceAll("\\D", "");
+    }
+
+    /** Só letras e dígitos, com as letras em maiúsculas (CNPJ e chave alfanuméricos). */
+    private static String alfanumericos(String valor) {
+        return valor.replaceAll("[^0-9A-Za-z]", "").toUpperCase(Locale.ROOT);
     }
 
     private static boolean vazio(String valor) {
