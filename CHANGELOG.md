@@ -78,6 +78,10 @@
   o codigo com uma descricao curta do Schema (1 a 4). Antes, so saia preenchido pelo
   `PARAM_TIPO_REGIME_APURACAO`. Sem a tag e sem o parametro, continua vazio. O parametro,
   quando informado com valor nao nulo, tem prioridade sobre o XML, inclusive `""`.
+- **Canhoto em paisagem com mais de uma folha:** o canhoto girado da faixa direita sumia da 1a
+  folha e ia, cortado pela margem, para o topo da 2a. A faixa passa de 196 para 195 mm, para nao
+  encostar no fim da area util da folha, e o canhoto gira em torno do centro. Em retrato e em
+  paisagem de uma folha so nada muda.
 
 ### Schemas: PL 010h v1.03
 

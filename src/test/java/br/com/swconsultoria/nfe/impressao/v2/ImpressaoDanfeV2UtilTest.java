@@ -6,7 +6,9 @@ import com.openhtmltopdf.util.XRLog;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.PDFTextStripperByArea;
+import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -310,6 +312,21 @@ class ImpressaoDanfeV2UtilTest {
     }
 
     @Test
+    void canhotoEmPaisagemSoNaPrimeiraFolha() throws IOException {
+        // Com mais de uma folha o canhoto girado ia para a 2ª folha (cortado) e a 1ª saía sem ele
+        ImpressaoDanfeV2DTO paisagem = ImpressaoDanfeV2Util.impressaoPadraoNFe(xml50Itens);
+        paisagem.setOrientacao(OrientacaoDanfeEnum.PAISAGEM);
+        byte[] pdf = ImpressaoDanfeV2Util.impressaoPdfByte(paisagem);
+        assertTrue(folhas(pdf) >= 2);
+        assertTrue(textoDaFolha(pdf, 0).contains("RECEBEMOS DE"), "canhoto na 1ª folha");
+        assertTrue(textoDaFolha(pdf, 0).contains("DATA DE RECEBIMENTO"), "canhoto na 1ª folha");
+        for (int folha = 1; folha < folhas(pdf); folha++) {
+            assertFalse(textoDaFolha(pdf, folha).contains("RECEBEMOS DE"), "canhoto fora da folha " + (folha + 1));
+            assertFalse(textoDaFolha(pdf, folha).contains("DATA DE RECEBIMENTO"), "canhoto fora da folha " + (folha + 1));
+        }
+    }
+
+    @Test
     void dadosAdicionaisNoRodapeDaUltimaFolha() throws IOException {
         // 2 itens em retrato: o bloco sai do meio da folha e encosta no rodapé, como no DANFE Jasper
         byte[] retrato = ImpressaoDanfeV2Util.impressaoPdfByte(ImpressaoDanfeV2Util.impressaoPadraoNFe(xml));
@@ -402,6 +419,26 @@ class ImpressaoDanfeV2UtilTest {
     private static int folhas(byte[] pdf) throws IOException {
         try (PDDocument documento = PDDocument.load(pdf)) {
             return documento.getNumberOfPages();
+        }
+    }
+
+    /**
+     * Glifos de uma folha (0 = primeira) na ordem em que foram desenhados. O getText() do PDFTextStripper não
+     * devolve o texto girado do canhoto em paisagem; colhendo cada glifo, ele vem inteiro.
+     */
+    private static String textoDaFolha(byte[] pdf, int folha) throws IOException {
+        try (PDDocument documento = PDDocument.load(pdf)) {
+            StringBuilder glifos = new StringBuilder();
+            PDFTextStripper stripper = new PDFTextStripper() {
+                @Override
+                protected void processTextPosition(TextPosition texto) {
+                    glifos.append(texto.getUnicode());
+                }
+            };
+            stripper.setStartPage(folha + 1);
+            stripper.setEndPage(folha + 1);
+            stripper.getText(documento);
+            return glifos.toString();
         }
     }
 
