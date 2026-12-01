@@ -113,10 +113,13 @@
             @top-center { content: element(cabecalho); vertical-align: bottom; padding-right: 25mm; }
         }
         .conteudo { margin-right: 25mm; }
-        .canhoto-paisagem { position: absolute; top: 0; right: 0; width: 22mm; height: 196mm; border-left: 0.8pt dashed #000; }
+        /* 195mm, e não os 196mm da área útil da 1ª folha: encostando no fim da folha, com o DANFE em mais de uma folha
+           o openhtmltopdf desenha o canhoto girado na 2ª folha (cortado pela margem) e a 1ª fica sem ele. */
+        .canhoto-paisagem { position: absolute; top: 0; right: 0; width: 22mm; height: 195mm; border-left: 0.8pt dashed #000; }
         .canhoto-paisagem .canhoto { border-bottom: 0; margin: 0; padding: 0; }
-        /* Girado a partir do canto inferior esquerdo; a caixa original não pode passar da altura da folha (geraria folha em branco) */
-        .canhoto-giro { position: absolute; top: 176mm; left: 22mm; width: 196mm; height: 20mm; transform-origin: 0 100%; transform: rotate(-90deg); }
+        /* Girado em torno do centro, que é o mesmo antes e depois do giro (x 12mm, y 97,5mm da faixa): a caixa original
+           fica no meio da folha, longe da quebra. Não pode passar da altura da folha (geraria folha em branco). */
+        .canhoto-giro { position: absolute; top: 87.5mm; left: -85.5mm; width: 195mm; height: 20mm; transform-origin: 50% 50%; transform: rotate(-90deg); }
         .canhoto-giro .canhoto-texto { height: 7mm; }
         .canhoto-giro .canhoto-assinatura .val { height: 6mm; }
     </style>

@@ -1,5 +1,12 @@
 # Notas de versão
 
+### 4.3.2: canhoto do DANFE v2 em paisagem
+
+- **Canhoto em paisagem com mais de uma folha:** o canhoto girado da faixa direita sumia da 1a
+  folha e ia, cortado pela margem, para o topo da 2a. A faixa passa de 196 para 195 mm, para nao
+  encostar no fim da area util da folha, e o canhoto gira em torno do centro. Em retrato e em
+  paisagem de uma folha so nada muda.
+
 ### Correcoes do DANFE v2
 
 - **Modalidade do frete:** o quadro de transporte passa a sair sempre que o XML traz
