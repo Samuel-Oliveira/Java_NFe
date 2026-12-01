@@ -40,6 +40,11 @@ dependencies {
 
 Veja a Wiki https://github.com/Samuel-Oliveira/Java_NFe/wiki, para ter um Tutorial Completo.
 
+- Impressão (DANFE NF-e, DANFE NFC-e, DANFE Simplificado Tipo 2 e CC-e): Thymeleaf → PDF, pelo
+  `ImpressaoDanfeV2Util`. As bibliotecas de impressão (`thymeleaf`, `openhtmltopdf-pdfbox` e `zxing`) vêm junto
+  com o `java-nfe`, sem declarar nada. Manual em [docs/MANUAL-DANFE-V2.md](docs/MANUAL-DANFE-V2.md).
+  A impressão Jasper foi removida na 4.3.2: veja o [MIGRATION.md](MIGRATION.md).
+
 ________________________________________________________________________________________________
 
 ## ⚠️ Atualizando de v4.00.x para v4.1.*?
@@ -58,8 +63,12 @@ ________________________________________________________________________________
 
 # Historico de Versões
 
-## v4.3.2 - Correcao do canhoto do DANFE v2
-- DANFE v2 em paisagem com mais de uma folha volta a imprimir o canhoto na 1a folha
+## v4.3.2 - Impressao so em Thymeleaf
+- **Quebra de compatibilidade:** impressao Jasper removida (`ImpressaoNfeUtil`, `ImpressaoDTO`, `JasperNFeEnum`, `jasperreports`, `barbecue`). Troca de cada chamada no [MIGRATION.md](MIGRATION.md); quem tem `.jasper` proprio pode ficar na 4.3.1
+- DANFE NFC-e, DANFE Simplificado Tipo 2 (NT 2026.003) e CC-e em Thymeleaf, pelo `ImpressaoDanfeV2Util`
+- Dependencias de impressao vem por transitividade, sem declarar nada
+- DANFE v2: canhoto em paisagem com mais de uma folha, CNPJ e chave alfanumericos, QR Code com zona de silencio, tipo de regime de apuracao do IBS/CBS lido do XML
+- Retorno da SEFAZ com `<` ou `>` no texto nao gera mais `nfeProc` invalido
 
 ## v4.3.1 - Schemas PL 010h
 - Schemas atualizados para o PL 010h v1.03, com a NT 2026.005 (Simples Nacional): campos tpRegimeIBSCBS e cAtivSN, grupo gTribSN e evento 412140
