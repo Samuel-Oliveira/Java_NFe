@@ -327,6 +327,24 @@ class ImpressaoDanfeV2UtilTest {
     }
 
     @Test
+    void cabecalhoDasFolhasSeguintesRespeitaAMargemDoTopo() throws IOException {
+        // O cabeçalho repetido da 2ª folha em diante saía encostado na borda do papel, e a impressora cortava
+        for (OrientacaoDanfeEnum orientacao : new OrientacaoDanfeEnum[]{OrientacaoDanfeEnum.RETRATO, OrientacaoDanfeEnum.PAISAGEM}) {
+            ImpressaoDanfeV2DTO impressao = ImpressaoDanfeV2Util.impressaoPadraoNFe(xml50Itens);
+            impressao.setOrientacao(orientacao);
+            byte[] pdf = ImpressaoDanfeV2Util.impressaoPdfByte(impressao);
+            assertTrue(folhas(pdf) >= 2);
+            assertEquals("", textoNoTopoDaFolha(pdf, 0, 5f).trim(), "texto nos 5 mm do topo da folha 1 em " + orientacao);
+            for (int folha = 1; folha < folhas(pdf); folha++) {
+                assertEquals("", textoNoTopoDaFolha(pdf, folha, 5f).trim(),
+                        "texto nos 5 mm do topo da folha " + (folha + 1) + " em " + orientacao);
+                assertTrue(textoNoTopoDaFolha(pdf, folha, 15f).contains("DANFE"),
+                        "cabeçalho logo abaixo da margem na folha " + (folha + 1) + " em " + orientacao);
+            }
+        }
+    }
+
+    @Test
     void dadosAdicionaisNoRodapeDaUltimaFolha() throws IOException {
         // 2 itens em retrato: o bloco sai do meio da folha e encosta no rodapé, como no DANFE Jasper
         byte[] retrato = ImpressaoDanfeV2Util.impressaoPdfByte(ImpressaoDanfeV2Util.impressaoPadraoNFe(xml));
@@ -439,6 +457,17 @@ class ImpressaoDanfeV2UtilTest {
             stripper.setEndPage(folha + 1);
             stripper.getText(documento);
             return glifos.toString();
+        }
+    }
+
+    /** Texto dos primeiros milímetros do topo de uma folha (0 = primeira). */
+    private static String textoNoTopoDaFolha(byte[] pdf, int folha, float milimetros) throws IOException {
+        try (PDDocument documento = PDDocument.load(pdf)) {
+            PDPage pagina = documento.getPage(folha);
+            PDFTextStripperByArea stripper = new PDFTextStripperByArea();
+            stripper.addRegion("topo", new Rectangle2D.Float(0, 0, pagina.getMediaBox().getWidth(), milimetros / 25.4f * 72f));
+            stripper.extractRegions(pagina);
+            return stripper.getTextForRegion("topo");
         }
     }
 

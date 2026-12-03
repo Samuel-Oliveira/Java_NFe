@@ -1,5 +1,12 @@
 # Notas de versão
 
+### Ainda nao publicado (develop)
+
+- **DANFE v2: margem de cima da 2a folha em diante.** O cabecalho repetido nas folhas seguintes
+  (cerca de 44 mm) saia encostado na borda do papel, porque a margem de cima dessas folhas tinha
+  43 mm; impressoras com area nao imprimivel cortavam o topo. A margem passa a 51 mm, deixando os
+  mesmos 7 mm das outras margens. A 1a folha nao muda; nas seguintes cabem um pouco menos de itens.
+
 Versao **4.3.2**. Quebra a compatibilidade da impressao: ver a primeira secao e o `MIGRATION.md`.
 
 ### Impressao: Jasper removido, Thymeleaf passa a ser a impressao oficial

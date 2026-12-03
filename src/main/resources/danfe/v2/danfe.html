@@ -9,9 +9,12 @@
     <meta charset="UTF-8" />
     <title th:text="'DANFE ' + ${fmt.primeiro(danfe.chave, '')}">DANFE</title>
     <style>
+        /* Da 2ª folha em diante o cabeçalho repetido (cerca de 44mm) ocupa a margem de cima. Ela tem 51mm para
+           sobrar 7mm entre ele e a borda do papel, como nas outras margens: com 43mm o cabeçalho encostava na borda
+           e a impressora cortava. */
         @page {
             size: A4 portrait;
-            margin: 43mm 7mm 7mm 7mm;
+            margin: 51mm 7mm 7mm 7mm;
             @top-center { content: element(cabecalho); vertical-align: bottom; }
         }
         @page :first {
