@@ -282,7 +282,7 @@ Todos aceitam null e devolvem `""`. Os números arredondam HALF_UP. Ao concatena
 5. **`th:if` junto com `th:replace` no mesmo elemento não funciona:** o `th:replace` roda primeiro. Envolva com `<th:block th:if="...">`.
 6. **Fontes:** só as padrão do PDF (Helvetica). Acentos funcionam.
 7. **Nada pode passar da área da página.** Um elemento posicionado que ultrapassa a altura da folha gera uma folha em branco.
-8. **O quadro do emitente tem altura fixa** (`.emitente-caixa`, 25 mm): o cabeçalho repetido nas folhas 2+ vive na margem superior fixa de 43 mm e não pode crescer com o texto. Nome com mais de 40 caracteres sai em fonte menor; o excedente é cortado.
+8. **O quadro do emitente tem altura fixa** (`.emitente-caixa`, 25 mm): o cabeçalho repetido nas folhas 2+ vive na margem superior fixa de 51 mm (cerca de 44 mm de cabeçalho e 7 mm até a borda do papel) e não pode crescer com o texto. Nome com mais de 40 caracteres sai em fonte menor; o excedente é cortado.
 9. **Na paisagem, a faixa de 25 mm do canhoto só existe com `exibirCanhoto`** (está num `<style th:if="${paisagem and exibirCanhoto}">` separado). Sem canhoto o conteúdo usa a largura toda.
 10. **Para o bloco de dados adicionais encostar no rodapé**, o template precisa de um `<div id="espaco-dados-adicionais"></div>` vazio imediatamente antes do bloco com `id="dados-adicionais"`, e o bloco não pode ter margem superior (o respiro fica na altura padrão do espaçador, no CSS). `ImpressaoDanfeV2Util.htmlParaPdf` diagrama o documento, mede quanto sobra na folha em que o bloco caiu, acrescenta essa altura ao `style` do espaçador (um `style` inline que o template já tenha é preservado, mas o `height` calculado prevalece) e diagrama de novo. Sem os dois marcadores o bloco sai logo após os itens. Os ids estão nas constantes `ID_ESPACO_DADOS_ADICIONAIS` e `ID_DADOS_ADICIONAIS`.
 
@@ -515,7 +515,7 @@ Na biblioteca, `ImpressaoDanfeV2UtilTest` (JUnit, roda no `mvn test`) cobre os c
 | `ClassNotFoundException: br.com.swconsultoria.nfe.impressao.v2...` | O projeto ainda aponta para a `4.2.0` (sem a v2) ou resolveu a dependência de outro repositório; confira a versão e o repositório Maven local (seção 2) |
 | `NoSuchMethodError` do Thymeleaf ou PDFBox | Conflito de versão (seção 2.2) |
 | `DanfeException: Erro ao processar o template ...` | Caminho do arquivo errado, HTML malformado ou expressão inválida no template próprio (seção 5.2); a causa original do Thymeleaf vem em `getCause()` |
-| Cabeçalho das folhas 2+ em cima dos itens | Template próprio cujo quadro do emitente cresce com o texto; mantenha a altura fixa de `.emitente-caixa` (o cabeçalho repetido vive na margem superior de 43mm) |
+| Cabeçalho das folhas 2+ em cima dos itens | Template próprio cujo quadro do emitente cresce com o texto; mantenha a altura fixa de `.emitente-caixa` (o cabeçalho repetido vive na margem superior de 51mm) |
 | Faixa em branco à direita na paisagem | Template próprio aplicando a faixa do canhoto sem testar `exibirCanhoto` |
 | Bloco de dados adicionais logo após os itens, no meio da folha | Template próprio sem os marcadores da regra 10 da seção 5.2, ou com o bloco maior que a folha |
 | PDF com folha em branco no final | Elemento posicionado que ultrapassa a altura da página |
