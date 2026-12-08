@@ -21,6 +21,15 @@ import javax.xml.bind.annotation.XmlType;
  *       &lt;sequence>
  *         &lt;element name="vBCCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec1302RTC"/>
  *         &lt;element name="cCredPres" type="{http://www.portalfiscal.inf.br/nfe}TcCredPres"/>
+ *         &lt;element name="xDecPag" minOccurs="0">
+ *           &lt;simpleType>
+ *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
+ *               &lt;enumeration value="Declaro, para fins de apropriação do crédito presumido solicitado, relativo à operação registrada no documento fiscal eletrônico: I - já ter efetuado o pagamento integral do valor da operação ao fornecedor, nos termos do art. 126, § 5º, II, da Lei Complementar nº 214, de 16 de janeiro de 2025; II - estar ciente de que a prestação de declaração falsa sujeita-me às penalidades administrativas e sanções penais previstas na legislação, sem prejuízo do estorno do crédito indevidamente apropriado com os acréscimos legais."/>
+ *               &lt;enumeration value="Declaro, para fins de apropriacao do credito presumido solicitado, relativo a operacao registrada no documento fiscal eletronico: I - ja ter efetuado o pagamento integral do valor da operacao ao fornecedor, nos termos do art. 126, paragrafo 5o, II, da Lei Complementar no 214, de 16 de janeiro de 2025; II - estar ciente de que a prestacao de declaracao falsa sujeita-me as penalidades administrativas e sancoes penais previstas na legislacao, sem prejuizo do estorno do credito indevidamente apropriado com os acrescimos legais."/>
+ *             &lt;/restriction>
+ *           &lt;/simpleType>
+ *         &lt;/element>
  *         &lt;element name="gIBSCredPres" type="{http://www.portalfiscal.inf.br/nfe}TCredPres" minOccurs="0"/>
  *         &lt;element name="gCBSCredPres" type="{http://www.portalfiscal.inf.br/nfe}TCredPres" minOccurs="0"/>
  *       &lt;/sequence>
@@ -35,6 +44,7 @@ import javax.xml.bind.annotation.XmlType;
 @XmlType(name = "TCredPresOper", propOrder = {
     "vbcCredPres",
     "cCredPres",
+    "xDecPag",
     "gibsCredPres",
     "gcbsCredPres"
 })
@@ -44,6 +54,7 @@ public class TCredPresOper {
     protected String vbcCredPres;
     @XmlElement(required = true)
     protected String cCredPres;
+    protected String xDecPag;
     @XmlElement(name = "gIBSCredPres")
     protected TCredPres gibsCredPres;
     @XmlElement(name = "gCBSCredPres")
@@ -95,6 +106,30 @@ public class TCredPresOper {
      */
     public void setCCredPres(String value) {
         this.cCredPres = value;
+    }
+
+    /**
+     * Obtém o valor da propriedade xDecPag.
+     * 
+     * @return
+     *     possible object is
+     *     {@link String }
+     *     
+     */
+    public String getXDecPag() {
+        return xDecPag;
+    }
+
+    /**
+     * Define o valor da propriedade xDecPag.
+     * 
+     * @param value
+     *     allowed object is
+     *     {@link String }
+     *     
+     */
+    public void setXDecPag(String value) {
+        this.xDecPag = value;
     }
 
     /**

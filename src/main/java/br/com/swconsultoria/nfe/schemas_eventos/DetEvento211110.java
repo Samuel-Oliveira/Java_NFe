@@ -24,6 +24,7 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="descEvento">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="Solicitação de Apropriação de crédito presumido"/>
  *             &lt;/restriction>
  *           &lt;/simpleType>
@@ -32,6 +33,7 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="tpAutor">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="1"/>
  *               &lt;enumeration value="2"/>
  *             &lt;/restriction>
@@ -44,21 +46,14 @@ import javax.xml.bind.annotation.XmlType;
  *               &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
  *                 &lt;sequence>
  *                   &lt;element name="vBCCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_1302"/>
- *                   &lt;element name="cCredPres">
- *                     &lt;simpleType>
- *                       &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
- *                         &lt;whiteSpace value="preserve"/>
- *                         &lt;pattern value="[0-9]{2}"/>
- *                       &lt;/restriction>
- *                     &lt;/simpleType>
- *                   &lt;/element>
+ *                   &lt;element name="cCredPres" type="{http://www.portalfiscal.inf.br/nfe}TcCredPres"/>
  *                   &lt;element name="gIBSCredPres" minOccurs="0">
  *                     &lt;complexType>
  *                       &lt;complexContent>
  *                         &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
  *                           &lt;sequence>
  *                             &lt;element name="pCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_0302_04"/>
- *                             &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec1302"/>
+ *                             &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_1302"/>
  *                           &lt;/sequence>
  *                         &lt;/restriction>
  *                       &lt;/complexContent>
@@ -70,7 +65,7 @@ import javax.xml.bind.annotation.XmlType;
  *                         &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
  *                           &lt;sequence>
  *                             &lt;element name="pCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_0302_04"/>
- *                             &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec1302"/>
+ *                             &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_1302"/>
  *                           &lt;/sequence>
  *                         &lt;/restriction>
  *                       &lt;/complexContent>
@@ -83,7 +78,7 @@ import javax.xml.bind.annotation.XmlType;
  *           &lt;/complexType>
  *         &lt;/element>
  *       &lt;/sequence>
- *       &lt;attribute name="versao">
+ *       &lt;attribute name="versao" use="required">
  *         &lt;simpleType>
  *           &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
  *             &lt;whiteSpace value="preserve"/>
@@ -119,7 +114,7 @@ public class DetEvento211110 {
     protected String verAplic;
     @XmlElement(required = true)
     protected List<DetEvento211110.GCredPresOper> gCredPresOper;
-    @XmlAttribute(name = "versao")
+    @XmlAttribute(name = "versao", required = true)
     protected String versao;
 
     /**
@@ -283,21 +278,14 @@ public class DetEvento211110 {
      *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
      *       &lt;sequence>
      *         &lt;element name="vBCCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_1302"/>
-     *         &lt;element name="cCredPres">
-     *           &lt;simpleType>
-     *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
-     *               &lt;whiteSpace value="preserve"/>
-     *               &lt;pattern value="[0-9]{2}"/>
-     *             &lt;/restriction>
-     *           &lt;/simpleType>
-     *         &lt;/element>
+     *         &lt;element name="cCredPres" type="{http://www.portalfiscal.inf.br/nfe}TcCredPres"/>
      *         &lt;element name="gIBSCredPres" minOccurs="0">
      *           &lt;complexType>
      *             &lt;complexContent>
      *               &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
      *                 &lt;sequence>
      *                   &lt;element name="pCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_0302_04"/>
-     *                   &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec1302"/>
+     *                   &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_1302"/>
      *                 &lt;/sequence>
      *               &lt;/restriction>
      *             &lt;/complexContent>
@@ -309,7 +297,7 @@ public class DetEvento211110 {
      *               &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
      *                 &lt;sequence>
      *                   &lt;element name="pCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_0302_04"/>
-     *                   &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec1302"/>
+     *                   &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_1302"/>
      *                 &lt;/sequence>
      *               &lt;/restriction>
      *             &lt;/complexContent>
@@ -476,7 +464,7 @@ public class DetEvento211110 {
          *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
          *       &lt;sequence>
          *         &lt;element name="pCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_0302_04"/>
-         *         &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec1302"/>
+         *         &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_1302"/>
          *       &lt;/sequence>
          *     &lt;/restriction>
          *   &lt;/complexContent>
@@ -559,7 +547,7 @@ public class DetEvento211110 {
          *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
          *       &lt;sequence>
          *         &lt;element name="pCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_0302_04"/>
-         *         &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec1302"/>
+         *         &lt;element name="vCredPres" type="{http://www.portalfiscal.inf.br/nfe}TDec_1302"/>
          *       &lt;/sequence>
          *     &lt;/restriction>
          *   &lt;/complexContent>

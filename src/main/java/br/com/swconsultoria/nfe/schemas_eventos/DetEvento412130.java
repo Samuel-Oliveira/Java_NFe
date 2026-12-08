@@ -22,7 +22,8 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="descEvento">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
- *               &lt;enumeration value="Manifestação do Fisco sobre Pedido de Transferência de Crédito de CBS em Operação de Sucessão"/>
+ *               &lt;whiteSpace value="preserve"/>
+ *               &lt;enumeration value="Manifestação do Fisco sobre Pedido de Transferência de Crédito de CBS em Operações de Sucessão"/>
  *             &lt;/restriction>
  *           &lt;/simpleType>
  *         &lt;/element>
@@ -30,6 +31,7 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="tpAutor">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="5"/>
  *             &lt;/restriction>
  *           &lt;/simpleType>
@@ -38,6 +40,7 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="indDeferimento">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="0"/>
  *               &lt;enumeration value="1"/>
  *             &lt;/restriction>
@@ -46,6 +49,7 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="cMotivo">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="1"/>
  *               &lt;enumeration value="2"/>
  *             &lt;/restriction>
@@ -60,7 +64,7 @@ import javax.xml.bind.annotation.XmlType;
  *           &lt;/simpleType>
  *         &lt;/element>
  *       &lt;/sequence>
- *       &lt;attribute name="versao">
+ *       &lt;attribute name="versao" use="required">
  *         &lt;simpleType>
  *           &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
  *             &lt;whiteSpace value="preserve"/>
@@ -102,7 +106,7 @@ public class DetEvento412130 {
     protected String cMotivo;
     @XmlElement(required = true)
     protected String xMotivo;
-    @XmlAttribute(name = "versao")
+    @XmlAttribute(name = "versao", required = true)
     protected String versao;
 
     /**

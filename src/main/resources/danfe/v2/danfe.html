@@ -9,9 +9,12 @@
     <meta charset="UTF-8" />
     <title th:text="'DANFE ' + ${fmt.primeiro(danfe.chave, '')}">DANFE</title>
     <style>
+        /* Da 2ª folha em diante o cabeçalho repetido (cerca de 44mm) ocupa a margem de cima. Ela tem 51mm para
+           sobrar 7mm entre ele e a borda do papel, como nas outras margens: com 43mm o cabeçalho encostava na borda
+           e a impressora cortava. */
         @page {
             size: A4 portrait;
-            margin: 43mm 7mm 7mm 7mm;
+            margin: 51mm 7mm 7mm 7mm;
             @top-center { content: element(cabecalho); vertical-align: bottom; }
         }
         @page :first {
@@ -186,8 +189,9 @@
             <td th:replace="~{fragmentos :: campo('DESCONTO', ${fmt.valor(danfe.icmsTot.vDesc)}, '20%')}"></td>
             <td th:replace="~{fragmentos :: campo('OUTRAS DESPESAS ACESSÓRIAS', ${fmt.valor(danfe.icmsTot.vOutro)}, '20%')}"></td>
         </tr></table>
+        <!-- NT 2026.010 v1.10 item 4.11: com vNFTot no XML, o total da nota impresso é ele; sem, o vNF -->
         <table><tr>
-            <td th:replace="~{fragmentos :: campo('VALOR TOTAL DA NOTA', ${fmt.valor(danfe.icmsTot.vNF)}, '100%')}"></td>
+            <td th:replace="~{fragmentos :: campo('VALOR TOTAL DA NOTA', ${fmt.valor(danfe.valorTotalNota)}, '100%')}"></td>
         </tr></table>
     </div>
 

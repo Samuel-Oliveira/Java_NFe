@@ -1,5 +1,85 @@
 # Notas de versão
 
+Versao **4.3.3**. Quebra a compilacao em dois pontos que vem do Schema: ver a QUEBRA DE COMPILACAO
+da primeira secao.
+
+### Schemas: PL 010i v1.02
+
+- Schemas atualizados para o **PL 010i v1.02**: `leiauteNFe_v4.00`, `DFeTiposBasicos_v1.00`,
+  `tiposBasico_v1.03` e os eventos `e110001`, `e112110`, `e112120`, `e112130`, `e112140`,
+  `e112150`, `e211110`, `e211124`, `e211128`, `e211130`, `e211140`, `e211150`, `e212110`,
+  `e212120`, `e412120` e `e412130`, mais os novos `e211122`, `e211134`, `e412150` e `e412154`.
+  `nfe_v4.00`, `tiposBasico_v4.00` e `xmldsig-core-schema_v1.01` vieram iguais. O `e112120` deixa
+  de ter o espaco no nome (`e112120_v1.00 .xsd` virou `e112120_v1.00.xsd`). `schemas.zip` regerado.
+- **NT 2025.002-RTC v1.60** (schema com implantacao ate 07/12/2026, segundo a NT): entram no leiaute
+  `emit/gIdentificacaoAdicional` (C23), `dest/gIdentificacaoAdicional` (E21), `gContranotaPR`
+  com `cIndOpCN` (C26), `cCIBObra` (E20), `nDPI` (I07), `identProd` (LC01, no grupo do
+  veiculo), as opcoes 2 e 3 do `indBemMovelUsado` (I17c), `tpNFDebito` 09 (retorno por recusa
+  parcial), `DFeReferenciado` com ate 99 ocorrencias e `indRefPerda` (VC04), e o grupo
+  `gPagAntecipado`/`gRefNFe` no item (VD01/VD02). Nos tipos basicos: `gRedBC` (UB16a),
+  `indTransicao408` (UB56a), `competApur` no `gTransfCred` (UB106a, obrigatorio), `xDecPag`
+  (UB122a) e o tipo `TEstornoCred_NFe` com `dPerda` (UB118a). Classes novas `TEstornoCredNFe` e
+  `TIdentificacaoAdicional`.
+- A NT diz que o `gPagAntecipado` do cabecalho (BC) foi movido para o item (VD) e que o total
+  `vBCIBSCBS` (W35) passa a facultativo, mas o PL 010i mantem o grupo no `ide` e o `vBCIBSCBS`
+  obrigatorio. A biblioteca segue o Schema. As regras de validacao novas (2027) nao pedem leiaute.
+- **NT 2026.011 (Eventos RTC)**, que tira os eventos da NT 2025.002: entram os da primeira fase,
+  **211122** (Apropriacao de credito de CBS de bens recebidos em devolucao de vendas anteriores
+  a 2027), **211134** (Aceite de credito na apuracao por emissao de nota de debito), **412150** e
+  **412154** (Apresentacao e Conclusao do Desembaraco Fiscal em area incentivada, do Fisco), com
+  as classes `DetEvento211122`, `DetEvento211134`, `DetEvento412150` e `DetEvento412154` e as
+  constantes em `EventosEnum`. Os demais eventos da NT (112124, 112160, 211114, 211118, 211144,
+  211154, 211158, 211170, 211180 e 211190, producao prevista para 05/04/2027) nao tem Schema
+  no PL 010i e ficam sem implementacao.
+- **211122 vai para o Ambiente Nacional**, nao para a SVRS: `Nfe.eventoGenerico` passa a enviar
+  esse evento, e o cancelamento 110001 dele, ao Ambiente Nacional (`ServicosEnum.EVENTO_GENERICO_AN`),
+  e `EventoGenericoUtil.montaEvento` preenche o `cOrgao` com 91. Lote que mistura os dois
+  ambientes e recusado com `NfeException`: a NT orienta enviar um evento por vez.
+- O cancelamento de evento (110001) so aceita os codigos da NT 2026.011: 112120, 112124, 112130,
+  112140, 112160, 211122, 211124, 211130, 211158, 211170, 211190, 412150 e 412154. Sairam, entre
+  outros, 110300, 112110, 112150, 211110, 211128, 211140, 211150, 212110, 212120 e 412140.
+  `e112110` passa a aceitar `tpAutor` 2 (destinatario); `e211110` usa os tipos `TcCredPres` e
+  `TDec_1302`. `EventosEnum.DESTINACAO_CONSUMO_PESSOAL` (211120, eliminado na NT 2025.002 v1.40)
+  fica `@Deprecated`.
+- `IbsCbsUtil`: o `gTransfCred` sai com o `competApur` informado em `setCompetApur` (obrigatorio no
+  PL 010i) e o `gEstornoCred` da NF-e e montado como `TEstornoCredNFe`.
+- O `regenerate-jaxb.ps1` passa a gerar os quatro eventos novos.
+- **QUEBRA DE COMPILACAO** (vinda do Schema): `TNFe.InfNFe.Det.getDFeReferenciado()` passa a
+  devolver `List<DFeReferenciado>` e o `setDFeReferenciado` deixa de existir (use
+  `getDFeReferenciado().add(...)`); `TTribNFe.getGEstornoCred()`/`setGEstornoCred` passam de
+  `TEstornoCred` para `TEstornoCredNFe` (mesmos campos, mais o `dPerda`). O `TEstornoCred` segue
+  nos outros documentos.
+
+### DANFE NF-e: NT 2026.010 v1.10
+
+- **VALOR TOTAL DA NOTA** passa a ser o `vNFTot` (W60) quando ele vem no XML, como manda o item
+  4.11; sem ele, continua o `vNF`. `DanfeV2DTO` ganha `getVNFTot()` e `getValorTotalNota()`.
+- O modelo de referencia da v1.10 nao muda o quadro do DANFE A4 da biblioteca. A regra
+  transitoria dos itens 4.8 a 4.10 (valor unitario, total do item, frete, seguro, desconto e
+  outras despesas "comerciais", com IBS/CBS/IS, podendo divergir do XML) nao tem campo no XML: o
+  template padrao imprime `vUnCom`, `vProd`, `vFrete`, `vSeg`, `vDesc` e `vOutro`. Quem precisar
+  imprimir outro valor usa template proprio; a NT sugere explicar a diferenca no `infAdFisco`.
+
+### DANFE em bobina (NFC-e e Simplificado Tipo 2): margem lateral
+
+- **A impressora termica cortava a primeira letra de cada linha.** A bobina de 80 mm so e
+  impressa nos 72 mm do meio (a de 58 mm, nos 48 mm), e o template deixava 3 mm de margem. A
+  margem lateral passa a 5 mm, o que deixa 1 mm de folga de cada lado em 80 mm e cobre tambem o
+  driver que declara o papel com a largura da faixa impressa. Fica configuravel em
+  `ImpressaoDanfeV2DTO.setMargemLateralMm` (minimo 2 mm, da NT 2026.003). Abaixo de 72 mm a
+  chave de acesso passa a 4,7 pt para continuar numa linha, tambem no papel de 56 mm (o minimo).
+
+### Outros
+
+- **DANFE v2: margem de cima da 2a folha em diante.** O cabecalho repetido nas folhas seguintes
+  (cerca de 44 mm) saia encostado na borda do papel, porque a margem de cima dessas folhas tinha
+  43 mm; impressoras com area nao imprimivel cortavam o topo. A margem passa a 51 mm, deixando os
+  mesmos 7 mm das outras margens. A 1a folha nao muda; nas seguintes cabem um pouco menos de itens.
+- **Consulta cadastro: `ServicosEnum.CONSULTA_CADASTRO` apontava para um schema que nao existe.**
+  O `ConsCad_v4.00.xsd` nunca existiu (a consulta cadastro e a versao 2.00): `Validar` com esse
+  servico dava "Schema Nfe nao Localizado". Passa a `consCad_v2.00.xsd`. Teste novo confere que todo
+  XSD do `ServicosEnum` existe na pasta `schemas`, com o nome exato.
+
 Versao **4.3.2**. Quebra a compatibilidade da impressao: ver a primeira secao e o `MIGRATION.md`.
 
 ### Impressao: Jasper removido, Thymeleaf passa a ser a impressao oficial

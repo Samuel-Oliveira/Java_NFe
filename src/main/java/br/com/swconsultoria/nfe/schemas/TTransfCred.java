@@ -4,7 +4,9 @@ package br.com.swconsultoria.nfe.schemas;
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlElement;
+import javax.xml.bind.annotation.XmlSchemaType;
 import javax.xml.bind.annotation.XmlType;
+import javax.xml.datatype.XMLGregorianCalendar;
 
 
 /**
@@ -19,6 +21,7 @@ import javax.xml.bind.annotation.XmlType;
  *   &lt;complexContent>
  *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
  *       &lt;sequence>
+ *         &lt;element name="competApur" type="{http://www.portalfiscal.inf.br/nfe}TCompetApur"/>
  *         &lt;element name="vIBS" type="{http://www.portalfiscal.inf.br/nfe}TDec1302RTC"/>
  *         &lt;element name="vCBS" type="{http://www.portalfiscal.inf.br/nfe}TDec1302RTC"/>
  *       &lt;/sequence>
@@ -31,15 +34,43 @@ import javax.xml.bind.annotation.XmlType;
  */
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "TTransfCred", propOrder = {
+    "competApur",
     "vibs",
     "vcbs"
 })
 public class TTransfCred {
 
+    @XmlElement(required = true)
+    @XmlSchemaType(name = "gYearMonth")
+    protected XMLGregorianCalendar competApur;
     @XmlElement(name = "vIBS", required = true)
     protected String vibs;
     @XmlElement(name = "vCBS", required = true)
     protected String vcbs;
+
+    /**
+     * Obtém o valor da propriedade competApur.
+     * 
+     * @return
+     *     possible object is
+     *     {@link XMLGregorianCalendar }
+     *     
+     */
+    public XMLGregorianCalendar getCompetApur() {
+        return competApur;
+    }
+
+    /**
+     * Define o valor da propriedade competApur.
+     * 
+     * @param value
+     *     allowed object is
+     *     {@link XMLGregorianCalendar }
+     *     
+     */
+    public void setCompetApur(XMLGregorianCalendar value) {
+        this.competApur = value;
+    }
 
     /**
      * Obtém o valor da propriedade vibs.

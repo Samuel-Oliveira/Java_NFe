@@ -1,4 +1,4 @@
-# Java-NFe [![MIT License](https://img.shields.io/github/license/Samuel-Oliveira/Java_NFe.svg) ](https://github.com/Samuel-Oliveira/Java_NFe/blob/master/LICENSE) [![Maven Central](https://img.shields.io/maven-central/v/br.com.swconsultoria/java-nfe.svg?label=Maven%20Central)](https://search.maven.org/artifact/br.com.swconsultoria/java-nfe/4.3.2/jar) [![Coverage Status](https://coveralls.io/repos/github/Samuel-Oliveira/Java_NFe/badge.svg?branch=master)](https://coveralls.io/github/Samuel-Oliveira/Java_NFe?branch=master)
+# Java-NFe [![MIT License](https://img.shields.io/github/license/Samuel-Oliveira/Java_NFe.svg) ](https://github.com/Samuel-Oliveira/Java_NFe/blob/master/LICENSE) [![Maven Central](https://img.shields.io/maven-central/v/br.com.swconsultoria/java-nfe.svg?label=Maven%20Central)](https://search.maven.org/artifact/br.com.swconsultoria/java-nfe/4.3.3/jar) [![Coverage Status](https://coveralls.io/repos/github/Samuel-Oliveira/Java_NFe/badge.svg?branch=master)](https://coveralls.io/github/Samuel-Oliveira/Java_NFe?branch=master)
 Biblioteca Java para consumo do WebService de NFe/NFCe
 
 ### Powered by
@@ -22,7 +22,7 @@ Para Iniciar :
 <dependency>
     <groupId>br.com.swconsultoria</groupId>
     <artifactId>java-nfe</artifactId>
-    <version>4.3.2</version>
+    <version>4.3.3</version>
 </dependency>
 ```
 
@@ -34,7 +34,7 @@ repositories {
     }
 }
 dependencies {
-    implementation "br.com.swconsultoria:java-nfe:4.3.2"
+    implementation "br.com.swconsultoria:java-nfe:4.3.3"
 }
 ```
 
@@ -62,6 +62,14 @@ Resumo: `pwsh scripts/migrate.ps1 -ProjectRoot . -BumpPom` (ou `bash scripts/mig
 ________________________________________________________________________________________________
 
 # Historico de Versões
+
+## v4.3.3 - Schemas PL 010i
+- Schemas atualizados para o PL 010i v1.02, com a NT 2025.002 v1.60 e os eventos da primeira fase da NT 2026.011 (211122, 211134, 412150 e 412154); o 211122 vai para o Ambiente Nacional
+- **Quebra de compilacao** vinda do Schema: `getDFeReferenciado()` passa a lista e `gEstornoCred` passa a `TEstornoCredNFe` (ver [CHANGELOG.md](CHANGELOG.md))
+- DANFE NF-e (NT 2026.010 v1.10): o valor total da nota e o `vNFTot` quando informado
+- DANFE NFC-e e Simplificado Tipo 2: margem lateral de 5 mm, configuravel, para a impressora termica nao cortar a primeira letra
+- DANFE v2: margem de cima da 2a folha em diante
+- Consulta cadastro: `ServicosEnum` aponta para o schema que existe (`consCad_v2.00.xsd`)
 
 ## v4.3.2 - Impressao so em Thymeleaf
 - **Quebra de compatibilidade:** impressao Jasper removida (`ImpressaoNfeUtil`, `ImpressaoDTO`, `JasperNFeEnum`, `jasperreports`, `barbecue`). Troca de cada chamada no [MIGRATION.md](MIGRATION.md); quem tem `.jasper` proprio pode ficar na 4.3.1

@@ -64,6 +64,20 @@ class ImpressaoDanfeV2UtilTest {
     }
 
     @Test
+    void valorTotalDaNotaAcompanhaOVNFTotQuandoInformado() {
+        // NT 2026.010 v1.10 item 4.11: com vNFTot no XML, o "VALOR TOTAL DA NOTA" impresso coincide com ele
+        String html = ImpressaoDanfeV2Util.gerarHtml(ImpressaoDanfeV2Util.impressaoPadraoNFe(xml));
+        assertEquals("1.775,00", valorDoCampo(html, "VALOR TOTAL DA NOTA"), "sem vNFTot, o vNF");
+
+        String comVNFTot = xml.replaceFirst("</IBSCBSTot>(\\s*)</total>", "</IBSCBSTot>$1<vNFTot>1790.12</vNFTot>$1</total>");
+        assertNotEquals(xml, comVNFTot);
+        assertEquals("1790.12", LeitorDanfeV2.ler(new XmlDanfeV2(comVNFTot)).getVNFTot());
+        html = ImpressaoDanfeV2Util.gerarHtml(ImpressaoDanfeV2Util.impressaoPadraoNFe(comVNFTot));
+        assertEquals("1.790,12", valorDoCampo(html, "VALOR TOTAL DA NOTA"));
+        assertEquals("1.656,00", valorDoCampo(html, "VALOR TOTAL DOS PRODUTOS"), "os demais totais continuam os do XML");
+    }
+
+    @Test
     void aliquotaEfetivaQuandoHaGRed() {
         DanfeV2DTO danfe = LeitorDanfeV2.ler(new XmlDanfeV2(xml));
 
@@ -327,6 +341,24 @@ class ImpressaoDanfeV2UtilTest {
     }
 
     @Test
+    void cabecalhoDasFolhasSeguintesRespeitaAMargemDoTopo() throws IOException {
+        // O cabeçalho repetido da 2ª folha em diante saía encostado na borda do papel, e a impressora cortava
+        for (OrientacaoDanfeEnum orientacao : new OrientacaoDanfeEnum[]{OrientacaoDanfeEnum.RETRATO, OrientacaoDanfeEnum.PAISAGEM}) {
+            ImpressaoDanfeV2DTO impressao = ImpressaoDanfeV2Util.impressaoPadraoNFe(xml50Itens);
+            impressao.setOrientacao(orientacao);
+            byte[] pdf = ImpressaoDanfeV2Util.impressaoPdfByte(impressao);
+            assertTrue(folhas(pdf) >= 2);
+            assertEquals("", textoNoTopoDaFolha(pdf, 0, 5f).trim(), "texto nos 5 mm do topo da folha 1 em " + orientacao);
+            for (int folha = 1; folha < folhas(pdf); folha++) {
+                assertEquals("", textoNoTopoDaFolha(pdf, folha, 5f).trim(),
+                        "texto nos 5 mm do topo da folha " + (folha + 1) + " em " + orientacao);
+                assertTrue(textoNoTopoDaFolha(pdf, folha, 15f).contains("DANFE"),
+                        "cabeçalho logo abaixo da margem na folha " + (folha + 1) + " em " + orientacao);
+            }
+        }
+    }
+
+    @Test
     void dadosAdicionaisNoRodapeDaUltimaFolha() throws IOException {
         // 2 itens em retrato: o bloco sai do meio da folha e encosta no rodapé, como no DANFE Jasper
         byte[] retrato = ImpressaoDanfeV2Util.impressaoPdfByte(ImpressaoDanfeV2Util.impressaoPadraoNFe(xml));
@@ -439,6 +471,17 @@ class ImpressaoDanfeV2UtilTest {
             stripper.setEndPage(folha + 1);
             stripper.getText(documento);
             return glifos.toString();
+        }
+    }
+
+    /** Texto dos primeiros milímetros do topo de uma folha (0 = primeira). */
+    private static String textoNoTopoDaFolha(byte[] pdf, int folha, float milimetros) throws IOException {
+        try (PDDocument documento = PDDocument.load(pdf)) {
+            PDPage pagina = documento.getPage(folha);
+            PDFTextStripperByArea stripper = new PDFTextStripperByArea();
+            stripper.addRegion("topo", new Rectangle2D.Float(0, 0, pagina.getMediaBox().getWidth(), milimetros / 25.4f * 72f));
+            stripper.extractRegions(pagina);
+            return stripper.getTextForRegion("topo");
         }
     }
 

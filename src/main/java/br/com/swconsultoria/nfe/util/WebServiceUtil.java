@@ -283,7 +283,8 @@ public class WebServiceUtil {
     private static boolean verificaServicosAmbienteNacional(ServicosEnum tipoServico) {
         return tipoServico.equals(ServicosEnum.DISTRIBUICAO_DFE) ||
                tipoServico.equals(ServicosEnum.MANIFESTACAO) ||
-               tipoServico.equals(ServicosEnum.EPEC);
+               tipoServico.equals(ServicosEnum.EPEC) ||
+               tipoServico.equals(ServicosEnum.EVENTO_GENERICO_AN);
     }
 
     private static boolean verificaServicosAmbienteSVRS(ServicosEnum tipoServico,DocumentoEnum tipoDocumento ) {

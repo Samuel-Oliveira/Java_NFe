@@ -158,8 +158,29 @@ class ImpressaoDanfeSimplificadoTipo2Test {
 
         assertTrue(html.contains("class=\"qr-centro\""), "figura 1B");
         assertFalse(html.contains("class=\"qr-lateral\""));
-        assertTrue(html.contains("<body class=\"estreito\">"));
+        assertTrue(Pattern.compile("<body[^>]*class=\"estreito\"").matcher(html).find());
         assertTrue(html.contains("size: 58mm"));
+    }
+
+    @Test
+    void margemLateralConfiguravel() {
+        ImpressaoDanfeV2DTO impressao = ImpressaoDanfeV2Util.impressaoPadraoNFe(xml);
+        assertEquals(ImpressaoDanfeV2DTO.MARGEM_LATERAL_PADRAO_MM, impressao.getMargemLateralMm(), "padrão");
+        assertTrue(ImpressaoDanfeV2Util.gerarHtml(impressao).contains("padding-left: 5.0mm; padding-right: 5.0mm"));
+
+        impressao.setMargemLateralMm(3.5);
+        assertTrue(ImpressaoDanfeV2Util.gerarHtml(impressao).contains("padding-left: 3.5mm; padding-right: 3.5mm"));
+
+        assertThrows(DanfeException.class, () -> impressao.setMargemLateralMm(1.9), "NT 2026.003 item 3.3: 2 mm");
+        assertThrows(DanfeException.class, () -> impressao.setMargemLateralMm(20.5), "mais de 1/4 do papel de 80 mm");
+        assertThrows(DanfeException.class, () -> impressao.setMargemLateralMm(Double.NaN));
+        impressao.setMargemLateralMm(2);
+        assertEquals(2, impressao.getMargemLateralMm());
+
+        // a regra vale nos dois sentidos: papel estreitado depois de uma margem larga também é recusado
+        impressao.setMargemLateralMm(20);
+        assertThrows(DanfeException.class, () -> impressao.setLarguraPapelMm(56), "20 mm passa de 1/4 de 56 mm");
+        assertEquals(80, impressao.getLarguraPapelMm(), "a largura recusada não fica gravada");
     }
 
     @Test
@@ -196,14 +217,17 @@ class ImpressaoDanfeSimplificadoTipo2Test {
                     "a última linha fica no pé da folha, sem sobra em branco");
         }
 
-        ImpressaoDanfeV2DTO estreito = ImpressaoDanfeV2Util.impressaoPadraoNFe(xml);
-        estreito.setLarguraPapelMm(58);
-        try (PDDocument documento = PDDocument.load(ImpressaoDanfeV2Util.impressaoPdfByte(estreito))) {
-            assertEquals(1, documento.getNumberOfPages());
-            assertEquals(58f, documento.getPage(0).getMediaBox().getWidth() / PONTOS_POR_MM, 0.5f);
-            String texto = new PDFTextStripper().getText(documento);
-            assertTrue(texto.contains("3526 1212 3456 7800 0195 5500 2000 0007 8910 0000 7890"),
-                    "a chave cabe numa linha no papel de 58 mm");
+        // 58 mm e 56 mm, o mínimo aceito: com 5 mm de margem de cada lado sobram 46 mm para a chave
+        for (int largura : new int[]{58, 56}) {
+            ImpressaoDanfeV2DTO estreito = ImpressaoDanfeV2Util.impressaoPadraoNFe(xml);
+            estreito.setLarguraPapelMm(largura);
+            try (PDDocument documento = PDDocument.load(ImpressaoDanfeV2Util.impressaoPdfByte(estreito))) {
+                assertEquals(1, documento.getNumberOfPages());
+                assertEquals(largura, documento.getPage(0).getMediaBox().getWidth() / PONTOS_POR_MM, 0.5f);
+                String texto = new PDFTextStripper().getText(documento);
+                assertTrue(texto.contains("3526 1212 3456 7800 0195 5500 2000 0007 8910 0000 7890"),
+                        "a chave cabe numa linha no papel de " + largura + " mm");
+            }
         }
     }
 

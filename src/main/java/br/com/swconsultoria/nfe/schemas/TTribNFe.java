@@ -29,7 +29,7 @@ import javax.xml.bind.annotation.XmlType;
  *           &lt;element name="gAjusteCompet" type="{http://www.portalfiscal.inf.br/nfe}TAjusteCompet"/>
  *         &lt;/choice>
  *         &lt;element name="gTribSN" type="{http://www.portalfiscal.inf.br/nfe}TTribSN" minOccurs="0"/>
- *         &lt;element name="gEstornoCred" type="{http://www.portalfiscal.inf.br/nfe}TEstornoCred" minOccurs="0"/>
+ *         &lt;element name="gEstornoCred" type="{http://www.portalfiscal.inf.br/nfe}TEstornoCred_NFe" minOccurs="0"/>
  *         &lt;choice minOccurs="0">
  *           &lt;element name="gCredPresOper" type="{http://www.portalfiscal.inf.br/nfe}TCredPresOper"/>
  *           &lt;element name="gCredPresIBSZFM" type="{http://www.portalfiscal.inf.br/nfe}TCredPresIBSZFM"/>
@@ -70,7 +70,7 @@ public class TTribNFe {
     protected TTransfCred gTransfCred;
     protected TAjusteCompet gAjusteCompet;
     protected TTribSN gTribSN;
-    protected TEstornoCred gEstornoCred;
+    protected TEstornoCredNFe gEstornoCred;
     protected TCredPresOper gCredPresOper;
     protected TCredPresIBSZFM gCredPresIBSZFM;
 
@@ -271,10 +271,10 @@ public class TTribNFe {
      * 
      * @return
      *     possible object is
-     *     {@link TEstornoCred }
+     *     {@link TEstornoCredNFe }
      *     
      */
-    public TEstornoCred getGEstornoCred() {
+    public TEstornoCredNFe getGEstornoCred() {
         return gEstornoCred;
     }
 
@@ -283,10 +283,10 @@ public class TTribNFe {
      * 
      * @param value
      *     allowed object is
-     *     {@link TEstornoCred }
+     *     {@link TEstornoCredNFe }
      *     
      */
-    public void setGEstornoCred(TEstornoCred value) {
+    public void setGEstornoCred(TEstornoCredNFe value) {
         this.gEstornoCred = value;
     }
 

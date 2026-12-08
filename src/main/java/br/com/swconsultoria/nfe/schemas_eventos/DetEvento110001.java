@@ -22,6 +22,7 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="descEvento">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="Cancelamento de Evento"/>
  *             &lt;/restriction>
  *           &lt;/simpleType>
@@ -31,31 +32,20 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="tpEventoAut">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
- *               &lt;enumeration value="110300"/>
- *               &lt;enumeration value="112110"/>
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="112120"/>
+ *               &lt;enumeration value="112124"/>
  *               &lt;enumeration value="112130"/>
  *               &lt;enumeration value="112140"/>
- *               &lt;enumeration value="112150"/>
- *               &lt;enumeration value="211110"/>
- *               &lt;enumeration value="211120"/>
+ *               &lt;enumeration value="112160"/>
+ *               &lt;enumeration value="211122"/>
  *               &lt;enumeration value="211124"/>
- *               &lt;enumeration value="211128"/>
  *               &lt;enumeration value="211130"/>
- *               &lt;enumeration value="211140"/>
- *               &lt;enumeration value="211150"/>
- *               &lt;enumeration value="212110"/>
- *               &lt;enumeration value="212120"/>
- *               &lt;enumeration value="412120"/>
- *               &lt;enumeration value="412130"/>
- *               &lt;enumeration value="412140"/>
- *               &lt;enumeration value="420110"/>
- *               &lt;enumeration value="420120"/>
- *               &lt;enumeration value="420130"/>
- *               &lt;enumeration value="420140"/>
- *               &lt;enumeration value="420150"/>
- *               &lt;enumeration value="420160"/>
- *               &lt;enumeration value="420170"/>
+ *               &lt;enumeration value="211158"/>
+ *               &lt;enumeration value="211170"/>
+ *               &lt;enumeration value="211190"/>
+ *               &lt;enumeration value="412150"/>
+ *               &lt;enumeration value="412154"/>
  *             &lt;/restriction>
  *           &lt;/simpleType>
  *         &lt;/element>

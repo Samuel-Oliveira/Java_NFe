@@ -422,9 +422,9 @@ $EventosIndividuais = @(
     'e110001', 'e110110', 'e110111', 'e110112', 'e110140', 'e110300',
     'e112110', 'e112120', 'e112130', 'e112140', 'e112150',
     'e210200', 'e210210', 'e210220', 'e210240',
-    'e211110', 'e211120', 'e211124', 'e211128', 'e211130', 'e211140', 'e211150',
+    'e211110', 'e211120', 'e211122', 'e211124', 'e211128', 'e211130', 'e211134', 'e211140', 'e211150',
     'e212110', 'e212120',
-    'e412120', 'e412130', 'e412140',
+    'e412120', 'e412130', 'e412140', 'e412150', 'e412154',
     '110150'  # mesmo padrao mas sem prefixo 'e' no arquivo
 )
 
@@ -433,7 +433,7 @@ if (-not (Test-Path $AutoBindingsDir)) {
     New-Item -ItemType Directory -Path $AutoBindingsDir -Force | Out-Null
 }
 
-# Resolve nome real do XSD (algum tem espaco no nome, ex.: 'e112120_v1.00 .xsd').
+# Resolve nome real do XSD (ate o PL 010h o e112120 vinha com espaco: 'e112120_v1.00 .xsd').
 function Resolve-EventoXsd([string]$evento) {
     $candidatos = @("$evento`_v1.00.xsd", "$evento`_v1.00 .xsd")
     foreach ($c in $candidatos) {
