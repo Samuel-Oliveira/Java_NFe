@@ -61,8 +61,9 @@
 
         /* Divisão IV - consulta pela chave */
         .chave { word-wrap: break-word; }
-        /* 44 dígitos e 10 espaços em Helvetica 4.8pt: 46 mm, cabem nos 48 mm úteis do papel de 58 mm com 5 mm de margem */
-        body.estreito .chave { font-size: 4.8pt; }
+        /* 44 dígitos e 10 espaços em Helvetica 4.7pt: 45,2 mm, cabem nos 46 mm úteis do papel de 56 mm (o mínimo) com
+           5 mm de margem; em 4.8pt (46,1 mm) a chave quebrava em duas linhas no papel de 56 mm */
+        body.estreito .chave { font-size: 4.7pt; }
 
         /* Divisões V a VII - QR Code, consumidor e identificação. NT 2026.003, 3.4: imagem de 25 mm no mínimo, com
            22 mm de conteúdo e 3 mm de margem segura; acima de 25 mm, margem de 10% do total. A imagem de 30 mm já

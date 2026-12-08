@@ -58,7 +58,7 @@ public class DanfeV2DTO {
      * acompanhar enquanto a tag for facultativa; sem ele, o vNF do ICMSTot.
      */
     public String getValorTotalNota() {
-        return vNFTot != null ? vNFTot : icmsTot.get("vNF");
+        return vNFTot != null && !vNFTot.trim().isEmpty() ? vNFTot : icmsTot.get("vNF");
     }
 
     public Map<String, String> getIde() {

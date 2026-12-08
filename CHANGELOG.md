@@ -66,8 +66,8 @@ da primeira secao.
   impressa nos 72 mm do meio (a de 58 mm, nos 48 mm), e o template deixava 3 mm de margem. A
   margem lateral passa a 5 mm, o que deixa 1 mm de folga de cada lado em 80 mm e cobre tambem o
   driver que declara o papel com a largura da faixa impressa. Fica configuravel em
-  `ImpressaoDanfeV2DTO.setMargemLateralMm` (minimo 2 mm, da NT 2026.003). Em 58 mm a chave de
-  acesso passa a 4,8 pt para continuar numa linha.
+  `ImpressaoDanfeV2DTO.setMargemLateralMm` (minimo 2 mm, da NT 2026.003). Abaixo de 72 mm a
+  chave de acesso passa a 4,7 pt para continuar numa linha, tambem no papel de 56 mm (o minimo).
 
 ### Outros
 

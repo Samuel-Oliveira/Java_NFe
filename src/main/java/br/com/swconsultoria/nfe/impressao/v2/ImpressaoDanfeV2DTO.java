@@ -148,12 +148,17 @@ public class ImpressaoDanfeV2DTO {
      * acompanha o conteúdo. Abaixo de 72 mm o QR Code sai centralizado; a partir daí, ao lado da identificação.
      * Não se aplica ao DANFE A4.
      *
-     * @throws DanfeException largura menor que {@value #LARGURA_PAPEL_MINIMA_MM} mm (NT 2026.003 item 3.3)
+     * @throws DanfeException largura menor que {@value #LARGURA_PAPEL_MINIMA_MM} mm (NT 2026.003 item 3.3), ou papel
+     *                        estreito demais para a margem já informada em {@link #setMargemLateralMm}
      */
     public void setLarguraPapelMm(int larguraPapelMm) {
         if (larguraPapelMm < LARGURA_PAPEL_MINIMA_MM) {
             throw new DanfeException("Largura do papel do DANFE em bobina menor que "
                     + LARGURA_PAPEL_MINIMA_MM + " mm: " + larguraPapelMm);
+        }
+        if (margemLateralMm * 4 > larguraPapelMm) {
+            throw new DanfeException("Margem lateral de " + margemLateralMm + " mm passa de um quarto do papel de "
+                    + larguraPapelMm + " mm: reduza a margem em setMargemLateralMm antes de estreitar o papel");
         }
         this.larguraPapelMm = larguraPapelMm;
     }
@@ -171,7 +176,8 @@ public class ImpressaoDanfeV2DTO {
      *                        deixe menos da metade do papel para o conteúdo
      */
     public void setMargemLateralMm(double margemLateralMm) {
-        if (margemLateralMm < MARGEM_LATERAL_MINIMA_MM || margemLateralMm * 4 > larguraPapelMm) {
+        // !(>=) recusa também NaN, que passaria pelas duas comparações
+        if (!(margemLateralMm >= MARGEM_LATERAL_MINIMA_MM) || margemLateralMm * 4 > larguraPapelMm) {
             throw new DanfeException("Margem lateral do DANFE em bobina fora do intervalo de "
                     + MARGEM_LATERAL_MINIMA_MM + " mm a um quarto da largura do papel (" + larguraPapelMm + " mm): "
                     + margemLateralMm);

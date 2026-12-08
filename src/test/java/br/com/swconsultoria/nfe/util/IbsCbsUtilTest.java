@@ -33,7 +33,7 @@ class IbsCbsUtilTest {
     // -------------------------------------------------------------------------
 
     @Test
-    void deveMontarGrupoTransfCredQuandoIndTransfCredAtivo() throws NfeException {
+    void deveMontarGrupoTransfCredQuandoIndTransfCredAtivo() throws Exception {
         CstDTO cst = montarCst("TST", false, false, true, false, false, false);
         ClassificacaoTributariaDTO ct = montarClassTrib(CC_TRIB, false, false, false);
         cst.setClassificacoesTributarias(Collections.singletonList(ct));
@@ -42,6 +42,12 @@ class IbsCbsUtilTest {
         util.setpAliqIbsUf(new BigDecimal("10"));
         util.setpAliqIbsMun(new BigDecimal("5"));
         util.setpAliqCbs(new BigDecimal("9"));
+        // PL 010i (UB106a): competApur obrigatório no gTransfCred
+        javax.xml.datatype.XMLGregorianCalendar competApur =
+                javax.xml.datatype.DatatypeFactory.newInstance()
+                        .newXMLGregorianCalendarDate(2027, 1, 1,
+                                javax.xml.datatype.DatatypeConstants.FIELD_UNDEFINED);
+        util.setCompetApur(competApur);
 
         TTribNFe resultado = util.montaImpostosDet(CC_TRIB, detMinimo);
 
@@ -50,6 +56,7 @@ class IbsCbsUtilTest {
         assertNull(resultado.getGIBSCBSMono());
         assertNotNull(resultado.getGTransfCred().getVIBS());
         assertNotNull(resultado.getGTransfCred().getVCBS());
+        assertEquals(competApur, resultado.getGTransfCred().getCompetApur());
     }
 
     // -------------------------------------------------------------------------
