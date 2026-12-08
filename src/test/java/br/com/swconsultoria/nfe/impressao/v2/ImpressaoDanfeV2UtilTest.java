@@ -64,6 +64,20 @@ class ImpressaoDanfeV2UtilTest {
     }
 
     @Test
+    void valorTotalDaNotaAcompanhaOVNFTotQuandoInformado() {
+        // NT 2026.010 v1.10 item 4.11: com vNFTot no XML, o "VALOR TOTAL DA NOTA" impresso coincide com ele
+        String html = ImpressaoDanfeV2Util.gerarHtml(ImpressaoDanfeV2Util.impressaoPadraoNFe(xml));
+        assertEquals("1.775,00", valorDoCampo(html, "VALOR TOTAL DA NOTA"), "sem vNFTot, o vNF");
+
+        String comVNFTot = xml.replaceFirst("</IBSCBSTot>(\\s*)</total>", "</IBSCBSTot>$1<vNFTot>1790.12</vNFTot>$1</total>");
+        assertNotEquals(xml, comVNFTot);
+        assertEquals("1790.12", LeitorDanfeV2.ler(new XmlDanfeV2(comVNFTot)).getVNFTot());
+        html = ImpressaoDanfeV2Util.gerarHtml(ImpressaoDanfeV2Util.impressaoPadraoNFe(comVNFTot));
+        assertEquals("1.790,12", valorDoCampo(html, "VALOR TOTAL DA NOTA"));
+        assertEquals("1.656,00", valorDoCampo(html, "VALOR TOTAL DOS PRODUTOS"), "os demais totais continuam os do XML");
+    }
+
+    @Test
     void aliquotaEfetivaQuandoHaGRed() {
         DanfeV2DTO danfe = LeitorDanfeV2.ler(new XmlDanfeV2(xml));
 

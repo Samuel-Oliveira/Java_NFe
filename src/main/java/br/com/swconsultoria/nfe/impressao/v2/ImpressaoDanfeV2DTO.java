@@ -23,7 +23,7 @@ import java.util.Map;
  *     <li>template: caminho de um arquivo .html Thymeleaf próprio no lugar do padrão</li>
  *     <li>parametros: valores livres disponíveis no template como ${parametros.nome}</li>
  *     <li>orientacao e exibirCanhoto (DANFE A4)</li>
- *     <li>larguraPapelMm e viaEstabelecimento (DANFE em bobina: NFC-e e Simplificado Tipo 2)</li>
+ *     <li>larguraPapelMm, margemLateralMm e viaEstabelecimento (DANFE em bobina: NFC-e e Simplificado Tipo 2)</li>
  * </ul>
  */
 public class ImpressaoDanfeV2DTO {
@@ -32,6 +32,14 @@ public class ImpressaoDanfeV2DTO {
     public static final int LARGURA_PAPEL_PADRAO_MM = 80;
     /** Largura mínima do papel do DANFE em bobina (Ajuste SINIEF 19/16; NT 2026.003 item 3.3), em mm. */
     public static final int LARGURA_PAPEL_MINIMA_MM = 56;
+    /**
+     * Margem lateral padrão do DANFE em bobina, em mm, de cada lado. A impressora térmica não imprime a borda do papel:
+     * a de 80 mm imprime os 72 mm do meio e a de 58 mm, 48 mm. Com 5 mm o conteúdo cabe nessa faixa com folga de 1 mm
+     * de cada lado (80 mm) e também quando o driver declara o papel com a largura da faixa impressa e centraliza o PDF.
+     */
+    public static final double MARGEM_LATERAL_PADRAO_MM = 5;
+    /** Margem lateral mínima do DANFE em bobina (NT 2026.003 item 3.3), em mm. */
+    public static final double MARGEM_LATERAL_MINIMA_MM = 2;
 
     private String xml;
     private byte[] logo;
@@ -39,6 +47,7 @@ public class ImpressaoDanfeV2DTO {
     private OrientacaoDanfeEnum orientacao = OrientacaoDanfeEnum.AUTOMATICA;
     private boolean exibirCanhoto = true;
     private int larguraPapelMm = LARGURA_PAPEL_PADRAO_MM;
+    private double margemLateralMm = MARGEM_LATERAL_PADRAO_MM;
     private boolean viaEstabelecimento;
     private Map<String, Object> parametros;
 
@@ -147,6 +156,27 @@ public class ImpressaoDanfeV2DTO {
                     + LARGURA_PAPEL_MINIMA_MM + " mm: " + larguraPapelMm);
         }
         this.larguraPapelMm = larguraPapelMm;
+    }
+
+    public double getMargemLateralMm() {
+        return margemLateralMm;
+    }
+
+    /**
+     * Margem de cada lado do DANFE em bobina (NFC-e e Simplificado Tipo 2), em mm; padrão
+     * {@value #MARGEM_LATERAL_PADRAO_MM}. Aumente se a impressora ainda cortar a lateral (faixa impressa menor que
+     * 72 mm no papel de 80 mm); diminua só se ela imprimir até a borda. Não se aplica ao DANFE A4.
+     *
+     * @throws DanfeException margem menor que {@value #MARGEM_LATERAL_MINIMA_MM} mm (NT 2026.003 item 3.3) ou que
+     *                        deixe menos da metade do papel para o conteúdo
+     */
+    public void setMargemLateralMm(double margemLateralMm) {
+        if (margemLateralMm < MARGEM_LATERAL_MINIMA_MM || margemLateralMm * 4 > larguraPapelMm) {
+            throw new DanfeException("Margem lateral do DANFE em bobina fora do intervalo de "
+                    + MARGEM_LATERAL_MINIMA_MM + " mm a um quarto da largura do papel (" + larguraPapelMm + " mm): "
+                    + margemLateralMm);
+        }
+        this.margemLateralMm = margemLateralMm;
     }
 
     public boolean isViaEstabelecimento() {

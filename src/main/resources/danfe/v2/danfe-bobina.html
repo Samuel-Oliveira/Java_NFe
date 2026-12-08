@@ -17,9 +17,11 @@
     <style id="pagina-bobina" th:text="'@page { size: ' + ${larguraPapelMm} + 'mm ' + ${alturaPaginaMm} + 'mm; margin: 0; }'">@page { size: 80mm 5000mm; margin: 0; }</style>
     <style>
         html { margin: 0; padding: 0; }
-        /* NT 2026.003 item 3.3: margem lateral mínima de 2 mm */
-        body { font-family: Helvetica, Arial, sans-serif; font-size: 7pt; color: #000; margin: 0; padding: 2mm 3mm 3mm 3mm; }
-        body.estreito { font-size: 6pt; padding: 2mm 2.5mm 3mm 2.5mm; }
+        /* Margem lateral: 5 mm por padrão, no style do body (ImpressaoDanfeV2DTO.setMargemLateralMm). A impressora
+           térmica só imprime o meio do papel (72 mm no de 80 mm, 48 mm no de 58 mm): com 3 mm a primeira letra de cada
+           linha caía fora da faixa impressa e saía cortada. A NT 2026.003 (item 3.3) pede 2 mm no mínimo. */
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 7pt; color: #000; margin: 0; padding: 2mm 5mm 3mm 5mm; }
+        body.estreito { font-size: 6pt; }
         table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         td, th { padding: 0; vertical-align: top; }
         .negrito { font-weight: bold; }
@@ -59,8 +61,8 @@
 
         /* Divisão IV - consulta pela chave */
         .chave { word-wrap: break-word; }
-        /* 44 dígitos e 10 espaços em Helvetica 5pt: 48 mm, cabem nos 53 mm úteis do papel de 58 mm */
-        body.estreito .chave { font-size: 5pt; }
+        /* 44 dígitos e 10 espaços em Helvetica 4.8pt: 46 mm, cabem nos 48 mm úteis do papel de 58 mm com 5 mm de margem */
+        body.estreito .chave { font-size: 4.8pt; }
 
         /* Divisões V a VII - QR Code, consumidor e identificação. NT 2026.003, 3.4: imagem de 25 mm no mínimo, com
            22 mm de conteúdo e 3 mm de margem segura; acima de 25 mm, margem de 10% do total. A imagem de 30 mm já
@@ -72,7 +74,8 @@
         .identificacao div { margin-bottom: 0.6mm; }
     </style>
 </head>
-<body th:classappend="${qrCodeLateral} ? '' : 'estreito'">
+<body th:classappend="${qrCodeLateral} ? '' : 'estreito'"
+      th:style="${margemLateralMm != null} ? 'padding-left: ' + ${margemLateralMm} + 'mm; padding-right: ' + ${margemLateralMm} + 'mm'">
 
 <!-- Divisão I - Informações do cabeçalho -->
 <table>

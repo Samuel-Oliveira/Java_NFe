@@ -158,8 +158,23 @@ class ImpressaoDanfeSimplificadoTipo2Test {
 
         assertTrue(html.contains("class=\"qr-centro\""), "figura 1B");
         assertFalse(html.contains("class=\"qr-lateral\""));
-        assertTrue(html.contains("<body class=\"estreito\">"));
+        assertTrue(Pattern.compile("<body[^>]*class=\"estreito\"").matcher(html).find());
         assertTrue(html.contains("size: 58mm"));
+    }
+
+    @Test
+    void margemLateralConfiguravel() {
+        ImpressaoDanfeV2DTO impressao = ImpressaoDanfeV2Util.impressaoPadraoNFe(xml);
+        assertEquals(ImpressaoDanfeV2DTO.MARGEM_LATERAL_PADRAO_MM, impressao.getMargemLateralMm(), "padrão");
+        assertTrue(ImpressaoDanfeV2Util.gerarHtml(impressao).contains("padding-left: 5.0mm; padding-right: 5.0mm"));
+
+        impressao.setMargemLateralMm(3.5);
+        assertTrue(ImpressaoDanfeV2Util.gerarHtml(impressao).contains("padding-left: 3.5mm; padding-right: 3.5mm"));
+
+        assertThrows(DanfeException.class, () -> impressao.setMargemLateralMm(1.9), "NT 2026.003 item 3.3: 2 mm");
+        assertThrows(DanfeException.class, () -> impressao.setMargemLateralMm(20.5), "mais de 1/4 do papel de 80 mm");
+        impressao.setMargemLateralMm(2);
+        assertEquals(2, impressao.getMargemLateralMm());
     }
 
     @Test

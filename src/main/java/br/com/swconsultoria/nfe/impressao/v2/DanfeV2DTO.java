@@ -19,6 +19,7 @@ public class DanfeV2DTO {
     private static final int DUPLICATAS_POR_LINHA = 3;
 
     private String chave;
+    private String vNFTot;
     private final Map<String, String> ide = new LinkedHashMap<>();
     private final Map<String, String> emit = new LinkedHashMap<>();
     private final Map<String, String> dest = new LinkedHashMap<>();
@@ -41,6 +42,23 @@ public class DanfeV2DTO {
 
     public void setChave(String chave) {
         this.chave = chave;
+    }
+
+    /** total/vNFTot (W60): valor total da NF-e com IBS, CBS e IS. Null quando a tag não vem no XML. */
+    public String getVNFTot() {
+        return vNFTot;
+    }
+
+    public void setVNFTot(String vNFTot) {
+        this.vNFTot = vNFTot;
+    }
+
+    /**
+     * "VALOR TOTAL DA NOTA" do DANFE A4: o vNFTot quando informado, que a NT 2026.010 v1.10 (item 4.11) manda o DANFE
+     * acompanhar enquanto a tag for facultativa; sem ele, o vNF do ICMSTot.
+     */
+    public String getValorTotalNota() {
+        return vNFTot != null ? vNFTot : icmsTot.get("vNF");
     }
 
     public Map<String, String> getIde() {

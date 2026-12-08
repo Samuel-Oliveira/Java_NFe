@@ -36,6 +36,8 @@ public class ObjectFactory {
     private final static QName _NFe_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "NFe");
     private final static QName _ProcInutNFe_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "ProcInutNFe");
     private final static QName _EnviNFe_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "enviNFe");
+    private final static QName _TProtNFeInfProtCMsg_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "cMsg");
+    private final static QName _TProtNFeInfProtXMsg_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "xMsg");
     private final static QName _TNFeInfNFeDetImpostoICMS_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "ICMS");
     private final static QName _TNFeInfNFeDetImpostoPISST_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "PISST");
     private final static QName _TNFeInfNFeDetImpostoCOFINSST_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "COFINSST");
@@ -48,8 +50,6 @@ public class ObjectFactory {
     private final static QName _TNFeInfNFeDetImpostoCOFINS_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "COFINS");
     private final static QName _TNFeInfNFeDetImpostoIS_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "IS");
     private final static QName _TNFeInfNFeDetImpostoPIS_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "PIS");
-    private final static QName _TProtNFeInfProtCMsg_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "cMsg");
-    private final static QName _TProtNFeInfProtXMsg_QNAME = new QName("http://www.portalfiscal.inf.br/nfe", "xMsg");
 
     /**
      * Create a new ObjectFactory that can be used to create new instances of schema derived classes for package: br.com.swconsultoria.nfe.schemas
@@ -307,6 +307,14 @@ public class ObjectFactory {
     }
 
     /**
+     * Create an instance of {@link TNFe.InfNFe.Det.GPagAntecipado }
+     * 
+     */
+    public TNFe.InfNFe.Det.GPagAntecipado createTNFeInfNFeDetGPagAntecipado() {
+        return new TNFe.InfNFe.Det.GPagAntecipado();
+    }
+
+    /**
      * Create an instance of {@link TNFe.InfNFe.Det.ObsItem }
      * 
      */
@@ -384,6 +392,14 @@ public class ObjectFactory {
      */
     public TNFe.InfNFe.Det.Prod.DI createTNFeInfNFeDetProdDI() {
         return new TNFe.InfNFe.Det.Prod.DI();
+    }
+
+    /**
+     * Create an instance of {@link TNFe.InfNFe.Emit }
+     * 
+     */
+    public TNFe.InfNFe.Emit createTNFeInfNFeEmit() {
+        return new TNFe.InfNFe.Emit();
     }
 
     /**
@@ -571,6 +587,14 @@ public class ObjectFactory {
     }
 
     /**
+     * Create an instance of {@link TEstornoCredNFe }
+     * 
+     */
+    public TEstornoCredNFe createTEstornoCredNFe() {
+        return new TEstornoCredNFe();
+    }
+
+    /**
      * Create an instance of {@link TAjusteCompet }
      * 
      */
@@ -656,6 +680,14 @@ public class ObjectFactory {
      */
     public TRed createTRed() {
         return new TRed();
+    }
+
+    /**
+     * Create an instance of {@link TIdentificacaoAdicional }
+     * 
+     */
+    public TIdentificacaoAdicional createTIdentificacaoAdicional() {
+        return new TIdentificacaoAdicional();
     }
 
     /**
@@ -848,6 +880,14 @@ public class ObjectFactory {
      */
     public TIBSCBSMonoTot.GIBS.GIBSMun createTIBSCBSMonoTotGIBSGIBSMun() {
         return new TIBSCBSMonoTot.GIBS.GIBSMun();
+    }
+
+    /**
+     * Create an instance of {@link TCIBSNFe.GRedBC }
+     * 
+     */
+    public TCIBSNFe.GRedBC createTCIBSNFeGRedBC() {
+        return new TCIBSNFe.GRedBC();
     }
 
     /**
@@ -1123,14 +1163,6 @@ public class ObjectFactory {
     }
 
     /**
-     * Create an instance of {@link TNFe.InfNFe.Emit }
-     * 
-     */
-    public TNFe.InfNFe.Emit createTNFeInfNFeEmit() {
-        return new TNFe.InfNFe.Emit();
-    }
-
-    /**
      * Create an instance of {@link TNFe.InfNFe.Avulsa }
      * 
      */
@@ -1328,6 +1360,14 @@ public class ObjectFactory {
      */
     public TNFe.InfNFe.Det.DFeReferenciado createTNFeInfNFeDetDFeReferenciado() {
         return new TNFe.InfNFe.Det.DFeReferenciado();
+    }
+
+    /**
+     * Create an instance of {@link TNFe.InfNFe.Det.GPagAntecipado.GRefNFe }
+     * 
+     */
+    public TNFe.InfNFe.Det.GPagAntecipado.GRefNFe createTNFeInfNFeDetGPagAntecipadoGRefNFe() {
+        return new TNFe.InfNFe.Det.GPagAntecipado.GRefNFe();
     }
 
     /**
@@ -1691,6 +1731,14 @@ public class ObjectFactory {
     }
 
     /**
+     * Create an instance of {@link TNFe.InfNFe.Det.Prod.IdentProd }
+     * 
+     */
+    public TNFe.InfNFe.Det.Prod.IdentProd createTNFeInfNFeDetProdIdentProd() {
+        return new TNFe.InfNFe.Det.Prod.IdentProd();
+    }
+
+    /**
      * Create an instance of {@link TNFe.InfNFe.Det.Prod.Comb.CIDE }
      * 
      */
@@ -1728,6 +1776,14 @@ public class ObjectFactory {
      */
     public TNFe.InfNFe.Det.Prod.DI.Adi createTNFeInfNFeDetProdDIAdi() {
         return new TNFe.InfNFe.Det.Prod.DI.Adi();
+    }
+
+    /**
+     * Create an instance of {@link TNFe.InfNFe.Emit.GContranotaPR }
+     * 
+     */
+    public TNFe.InfNFe.Emit.GContranotaPR createTNFeInfNFeEmitGContranotaPR() {
+        return new TNFe.InfNFe.Emit.GContranotaPR();
     }
 
     /**
@@ -1887,6 +1943,24 @@ public class ObjectFactory {
     }
 
     /**
+     * Create an instance of {@link JAXBElement }{@code <}{@link String }{@code >}}
+     * 
+     */
+    @XmlElementDecl(namespace = "http://www.portalfiscal.inf.br/nfe", name = "cMsg", scope = TProtNFe.InfProt.class)
+    public JAXBElement<String> createTProtNFeInfProtCMsg(String value) {
+        return new JAXBElement<String>(_TProtNFeInfProtCMsg_QNAME, String.class, TProtNFe.InfProt.class, value);
+    }
+
+    /**
+     * Create an instance of {@link JAXBElement }{@code <}{@link String }{@code >}}
+     * 
+     */
+    @XmlElementDecl(namespace = "http://www.portalfiscal.inf.br/nfe", name = "xMsg", scope = TProtNFe.InfProt.class)
+    public JAXBElement<String> createTProtNFeInfProtXMsg(String value) {
+        return new JAXBElement<String>(_TProtNFeInfProtXMsg_QNAME, String.class, TProtNFe.InfProt.class, value);
+    }
+
+    /**
      * Create an instance of {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.ICMS }{@code >}}
      * 
      */
@@ -1992,24 +2066,6 @@ public class ObjectFactory {
     @XmlElementDecl(namespace = "http://www.portalfiscal.inf.br/nfe", name = "PIS", scope = TNFe.InfNFe.Det.Imposto.class)
     public JAXBElement<TNFe.InfNFe.Det.Imposto.PIS> createTNFeInfNFeDetImpostoPIS(TNFe.InfNFe.Det.Imposto.PIS value) {
         return new JAXBElement<TNFe.InfNFe.Det.Imposto.PIS>(_TNFeInfNFeDetImpostoPIS_QNAME, TNFe.InfNFe.Det.Imposto.PIS.class, TNFe.InfNFe.Det.Imposto.class, value);
-    }
-
-    /**
-     * Create an instance of {@link JAXBElement }{@code <}{@link String }{@code >}}
-     * 
-     */
-    @XmlElementDecl(namespace = "http://www.portalfiscal.inf.br/nfe", name = "cMsg", scope = TProtNFe.InfProt.class)
-    public JAXBElement<String> createTProtNFeInfProtCMsg(String value) {
-        return new JAXBElement<String>(_TProtNFeInfProtCMsg_QNAME, String.class, TProtNFe.InfProt.class, value);
-    }
-
-    /**
-     * Create an instance of {@link JAXBElement }{@code <}{@link String }{@code >}}
-     * 
-     */
-    @XmlElementDecl(namespace = "http://www.portalfiscal.inf.br/nfe", name = "xMsg", scope = TProtNFe.InfProt.class)
-    public JAXBElement<String> createTProtNFeInfProtXMsg(String value) {
-        return new JAXBElement<String>(_TProtNFeInfProtXMsg_QNAME, String.class, TProtNFe.InfProt.class, value);
     }
 
 }

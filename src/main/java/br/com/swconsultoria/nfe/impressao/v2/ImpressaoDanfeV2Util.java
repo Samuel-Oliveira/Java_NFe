@@ -183,6 +183,8 @@ public final class ImpressaoDanfeV2Util {
                 ? ImagemDanfeV2Util.dataUri(ImagemDanfeV2Util.qrCode(danfe.getSupl().get("qrCode"), TAMANHO_QRCODE_PX)) : null);
         // DANFE em bobina: a altura da folha é a máxima aqui e vira a do conteúdo em htmlParaPdf
         contexto.setVariable("larguraPapelMm", impressao.getLarguraPapelMm());
+        // Texto com ponto decimal, para o CSS (padding do body)
+        contexto.setVariable("margemLateralMm", String.format(Locale.ROOT, "%.1f", impressao.getMargemLateralMm()));
         contexto.setVariable("alturaPaginaMm", ALTURA_MAXIMA_BOBINA_MM);
         contexto.setVariable("qrCodeLateral", impressao.getLarguraPapelMm() >= LARGURA_MINIMA_QRCODE_LATERAL_MM);
         contexto.setVariable("viaEstabelecimento", impressao.isViaEstabelecimento());

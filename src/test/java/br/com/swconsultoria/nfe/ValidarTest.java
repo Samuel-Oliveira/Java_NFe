@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import org.xml.sax.SAXParseException;
 
 import java.io.File;
+import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -92,6 +94,27 @@ class ValidarTest {
     @Test
     void isValidXml_comPastaInexistente_retornaFalso() {
         assertFalse(validar.isValidXml("/pasta/invalida", XML_STATUS_VALIDO, ServicosEnum.STATUS_SERVICO));
+    }
+
+    @Test
+    void todoXsdDoServicosEnumExisteNaPastaSchemas() {
+        // Nome comparado exato: no Windows o File.exists ignora maiúsculas, no Linux não. Até a 4.3.2 a consulta
+        // cadastro apontava para "ConsCad_v4.00.xsd", que nunca existiu (o schema é o consCad_v2.00.xsd).
+        List<String> arquivos = Arrays.asList(new File(SCHEMAS_PATH).list());
+        for (ServicosEnum servico : ServicosEnum.values()) {
+            if (servico.getXsd() != null) {
+                assertTrue(arquivos.contains(servico.getXsd()),
+                        servico + ": o schema " + servico.getXsd() + " não está em " + SCHEMAS_PATH);
+            }
+        }
+    }
+
+    @Test
+    void isValidXml_consultaCadastro_usaOSchemaDaVersao200() {
+        String xml = "<ConsCad versao=\"2.00\" xmlns=\"http://www.portalfiscal.inf.br/nfe\">" +
+                "<infCons><xServ>CONS-CAD</xServ><UF>GO</UF><CNPJ>11222333000181</CNPJ></infCons></ConsCad>";
+        assertTrue(validar.isValidXml(SCHEMAS_PATH, xml, ServicosEnum.CONSULTA_CADASTRO));
+        assertFalse(validar.isValidXml(SCHEMAS_PATH, xml.replace("<UF>GO</UF>", ""), ServicosEnum.CONSULTA_CADASTRO));
     }
 
     // -------------------------------------------------------------------------
