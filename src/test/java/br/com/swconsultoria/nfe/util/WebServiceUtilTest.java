@@ -8,6 +8,7 @@ import br.com.swconsultoria.nfe.dom.enuns.ServicosEnum;
 import br.com.swconsultoria.nfe.exception.NfeException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
@@ -111,6 +112,25 @@ class WebServiceUtilTest {
         String url = WebServiceUtil.getUrl(config, DocumentoEnum.NFE, ServicosEnum.DISTRIBUICAO_DFE);
         assertNotNull(url);
         assertTrue(url.startsWith("https://www1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(EstadosEnum.class)
+    void eventoDoAmbienteNacionalVaiParaOAnEmQualquerUf(EstadosEnum estado) throws NfeException {
+        // NT 2026.011: o 211122 é autorizado no Ambiente Nacional, nunca na SEFAZ da UF ou na SVRS, nem em contingência
+        for (AmbienteEnum ambiente : AmbienteEnum.values()) {
+            for (boolean svc : new boolean[]{false, true}) {
+                ConfiguracoesNfe config = new ConfiguracoesNfe();
+                config.setEstado(estado);
+                config.setAmbiente(ambiente);
+                config.setContigenciaSVC(svc);
+                String esperado = ambiente == AmbienteEnum.HOMOLOGACAO
+                        ? "https://hom1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx"
+                        : "https://www.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx";
+                assertEquals(esperado, WebServiceUtil.getUrl(config, DocumentoEnum.NFE, ServicosEnum.EVENTO_GENERICO_AN),
+                        estado + " " + ambiente + (svc ? " SVC" : ""));
+            }
+        }
     }
 
     @Test

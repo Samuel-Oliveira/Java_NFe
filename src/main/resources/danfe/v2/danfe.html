@@ -189,8 +189,9 @@
             <td th:replace="~{fragmentos :: campo('DESCONTO', ${fmt.valor(danfe.icmsTot.vDesc)}, '20%')}"></td>
             <td th:replace="~{fragmentos :: campo('OUTRAS DESPESAS ACESSÓRIAS', ${fmt.valor(danfe.icmsTot.vOutro)}, '20%')}"></td>
         </tr></table>
+        <!-- NT 2026.010 v1.10 item 4.11: com vNFTot no XML, o total da nota impresso é ele; sem, o vNF -->
         <table><tr>
-            <td th:replace="~{fragmentos :: campo('VALOR TOTAL DA NOTA', ${fmt.valor(danfe.icmsTot.vNF)}, '100%')}"></td>
+            <td th:replace="~{fragmentos :: campo('VALOR TOTAL DA NOTA', ${fmt.valor(danfe.valorTotalNota)}, '100%')}"></td>
         </tr></table>
     </div>
 

@@ -192,7 +192,8 @@ public class EnvioNotaDebitoCreditoTeste {
         InfNFe.Det.DFeReferenciado referenciado = new InfNFe.Det.DFeReferenciado();
         referenciado.setChaveAcesso(chaveReferenciada);
         referenciado.setNItem("1");
-        det.setDFeReferenciado(referenciado);
+        // PL 010i: DFeReferenciado aceita ate 99 ocorrencias (nota de debito de perda em estoque)
+        det.getDFeReferenciado().add(referenciado);
 
         return fecha(infNFe, det);
     }

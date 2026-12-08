@@ -20,6 +20,18 @@ import javax.xml.bind.annotation.XmlType;
  *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
  *       &lt;sequence>
  *         &lt;element name="vBC" type="{http://www.portalfiscal.inf.br/nfe}TDec1302RTC"/>
+ *         &lt;element name="gRedBC" minOccurs="0">
+ *           &lt;complexType>
+ *             &lt;complexContent>
+ *               &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+ *                 &lt;sequence>
+ *                   &lt;element name="vRedBCIBS" type="{http://www.portalfiscal.inf.br/nfe}TDec1302RTC" minOccurs="0"/>
+ *                   &lt;element name="vRedBCCBS" type="{http://www.portalfiscal.inf.br/nfe}TDec1302RTC" minOccurs="0"/>
+ *                 &lt;/sequence>
+ *               &lt;/restriction>
+ *             &lt;/complexContent>
+ *           &lt;/complexType>
+ *         &lt;/element>
  *         &lt;sequence>
  *           &lt;element name="gIBSUF">
  *             &lt;complexType>
@@ -59,6 +71,14 @@ import javax.xml.bind.annotation.XmlType;
  *               &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
  *                 &lt;sequence>
  *                   &lt;element name="pCBS" type="{http://www.portalfiscal.inf.br/nfe}TDec_0302_04RTC"/>
+ *                   &lt;element name="indTransicao408" minOccurs="0">
+ *                     &lt;simpleType>
+ *                       &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *                         &lt;whiteSpace value="preserve"/>
+ *                         &lt;enumeration value="1"/>
+ *                       &lt;/restriction>
+ *                     &lt;/simpleType>
+ *                   &lt;/element>
  *                   &lt;element name="gDif" type="{http://www.portalfiscal.inf.br/nfe}TDif" minOccurs="0"/>
  *                   &lt;element name="gDevTrib" type="{http://www.portalfiscal.inf.br/nfe}TDevTrib" minOccurs="0"/>
  *                   &lt;element name="gRed" type="{http://www.portalfiscal.inf.br/nfe}TRed" minOccurs="0"/>
@@ -82,6 +102,7 @@ import javax.xml.bind.annotation.XmlType;
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "TCIBS_NFe", propOrder = {
     "vbc",
+    "gRedBC",
     "gibsuf",
     "gibsMun",
     "vibs",
@@ -93,6 +114,7 @@ public class TCIBSNFe {
 
     @XmlElement(name = "vBC", required = true)
     protected String vbc;
+    protected TCIBSNFe.GRedBC gRedBC;
     @XmlElement(name = "gIBSUF", required = true)
     protected TCIBSNFe.GIBSUF gibsuf;
     @XmlElement(name = "gIBSMun", required = true)
@@ -126,6 +148,30 @@ public class TCIBSNFe {
      */
     public void setVBC(String value) {
         this.vbc = value;
+    }
+
+    /**
+     * Obtém o valor da propriedade gRedBC.
+     * 
+     * @return
+     *     possible object is
+     *     {@link TCIBSNFe.GRedBC }
+     *     
+     */
+    public TCIBSNFe.GRedBC getGRedBC() {
+        return gRedBC;
+    }
+
+    /**
+     * Define o valor da propriedade gRedBC.
+     * 
+     * @param value
+     *     allowed object is
+     *     {@link TCIBSNFe.GRedBC }
+     *     
+     */
+    public void setGRedBC(TCIBSNFe.GRedBC value) {
+        this.gRedBC = value;
     }
 
     /**
@@ -284,6 +330,14 @@ public class TCIBSNFe {
      *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
      *       &lt;sequence>
      *         &lt;element name="pCBS" type="{http://www.portalfiscal.inf.br/nfe}TDec_0302_04RTC"/>
+     *         &lt;element name="indTransicao408" minOccurs="0">
+     *           &lt;simpleType>
+     *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+     *               &lt;whiteSpace value="preserve"/>
+     *               &lt;enumeration value="1"/>
+     *             &lt;/restriction>
+     *           &lt;/simpleType>
+     *         &lt;/element>
      *         &lt;element name="gDif" type="{http://www.portalfiscal.inf.br/nfe}TDif" minOccurs="0"/>
      *         &lt;element name="gDevTrib" type="{http://www.portalfiscal.inf.br/nfe}TDevTrib" minOccurs="0"/>
      *         &lt;element name="gRed" type="{http://www.portalfiscal.inf.br/nfe}TRed" minOccurs="0"/>
@@ -300,6 +354,7 @@ public class TCIBSNFe {
     @XmlAccessorType(XmlAccessType.FIELD)
     @XmlType(name = "", propOrder = {
         "pcbs",
+        "indTransicao408",
         "gDif",
         "gDevTrib",
         "gRed",
@@ -310,6 +365,7 @@ public class TCIBSNFe {
 
         @XmlElement(name = "pCBS", required = true)
         protected String pcbs;
+        protected String indTransicao408;
         protected TDif gDif;
         protected TDevTrib gDevTrib;
         protected TRed gRed;
@@ -340,6 +396,30 @@ public class TCIBSNFe {
          */
         public void setPCBS(String value) {
             this.pcbs = value;
+        }
+
+        /**
+         * Obtém o valor da propriedade indTransicao408.
+         * 
+         * @return
+         *     possible object is
+         *     {@link String }
+         *     
+         */
+        public String getIndTransicao408() {
+            return indTransicao408;
+        }
+
+        /**
+         * Define o valor da propriedade indTransicao408.
+         * 
+         * @param value
+         *     allowed object is
+         *     {@link String }
+         *     
+         */
+        public void setIndTransicao408(String value) {
+            this.indTransicao408 = value;
         }
 
         /**
@@ -788,6 +868,87 @@ public class TCIBSNFe {
          */
         public void setVIBSUF(String value) {
             this.vibsuf = value;
+        }
+
+    }
+
+
+    /**
+     * <p>Classe Java de anonymous complex type.
+     * 
+     * <p>O seguinte fragmento do esquema especifica o conteúdo esperado contido dentro desta classe.
+     * 
+     * <pre>
+     * &lt;complexType>
+     *   &lt;complexContent>
+     *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+     *       &lt;sequence>
+     *         &lt;element name="vRedBCIBS" type="{http://www.portalfiscal.inf.br/nfe}TDec1302RTC" minOccurs="0"/>
+     *         &lt;element name="vRedBCCBS" type="{http://www.portalfiscal.inf.br/nfe}TDec1302RTC" minOccurs="0"/>
+     *       &lt;/sequence>
+     *     &lt;/restriction>
+     *   &lt;/complexContent>
+     * &lt;/complexType>
+     * </pre>
+     * 
+     * 
+     */
+    @XmlAccessorType(XmlAccessType.FIELD)
+    @XmlType(name = "", propOrder = {
+        "vRedBCIBS",
+        "vRedBCCBS"
+    })
+    public static class GRedBC {
+
+        protected String vRedBCIBS;
+        protected String vRedBCCBS;
+
+        /**
+         * Obtém o valor da propriedade vRedBCIBS.
+         * 
+         * @return
+         *     possible object is
+         *     {@link String }
+         *     
+         */
+        public String getVRedBCIBS() {
+            return vRedBCIBS;
+        }
+
+        /**
+         * Define o valor da propriedade vRedBCIBS.
+         * 
+         * @param value
+         *     allowed object is
+         *     {@link String }
+         *     
+         */
+        public void setVRedBCIBS(String value) {
+            this.vRedBCIBS = value;
+        }
+
+        /**
+         * Obtém o valor da propriedade vRedBCCBS.
+         * 
+         * @return
+         *     possible object is
+         *     {@link String }
+         *     
+         */
+        public String getVRedBCCBS() {
+            return vRedBCCBS;
+        }
+
+        /**
+         * Define o valor da propriedade vRedBCCBS.
+         * 
+         * @param value
+         *     allowed object is
+         *     {@link String }
+         *     
+         */
+        public void setVRedBCCBS(String value) {
+            this.vRedBCCBS = value;
         }
 
     }

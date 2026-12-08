@@ -216,6 +216,7 @@ impressao.setExibirCanhoto(false);
 
 // DANFE Simplificado Tipo 2 (tpImp=6, seção 7.4): largura da bobina e segunda via da contingência
 impressao.setLarguraPapelMm(58);           // padrão 80; mínimo 56 (NT 2026.003 item 3.3)
+impressao.setMargemLateralMm(4);           // margem lateral da bobina: padrão 5; mínimo 2
 impressao.setViaEstabelecimento(true);     // "Via do Estabelecimento" em vez de "Via do Consumidor"
 
 // Parâmetros livres, disponíveis no template como ${parametros.nome}
@@ -247,6 +248,7 @@ O caminho informado em `setTemplate` precisa terminar em `.html`, `.htm` ou `.xh
 | `paisagem` | boolean | Orientação resolvida (DANFE A4) |
 | `exibirCanhoto` | boolean | (DANFE A4) |
 | `larguraPapelMm`, `alturaPaginaMm`, `qrCodeLateral`, `viaEstabelecimento` | int / boolean | DANFE em bobina (seção 7.4) |
+| `margemLateralMm` | String (`"5.0"`) | Margem lateral da bobina, em mm, para o `padding` do `body` (seção 7.4) |
 | `parametros` | `Map<String,Object>` | Valores livres de `getParametros()` |
 
 **Fragmentos reaproveitáveis** (arquivo `fragmentos.html` do jar). Um template próprio pode referenciá-los, porque os nomes que não existem como arquivo são buscados no classpath:
@@ -302,6 +304,7 @@ Cada grupo é um `Map<String,String>` cuja **chave é o nome da tag no XML** e o
 | `icmsTot` | `total/ICMSTot/` | vBC, vICMS, vICMSDeson, vFCPUFDest, vICMSUFDest, vICMSUFRemet, vFCP, vBCST, vST, vFCPST, vFCPSTRet, qBCMono, vICMSMono, qBCMonoReten, vICMSMonoReten, qBCMonoRet, vICMSMonoRet, vProd, vFrete, vSeg, vDesc, vII, vIPI, vIPIDevol, vPIS, vCOFINS, vOutro, vNF, vTotTrib |
 | `ibsCbsTot` | `total/IBSCBSTot/` | vBCIBSCBS, vIBSUF (`gIBS/gIBSUF`), vIBSMun (`gIBS/gIBSMun`), vIBS, vCBS (`gCBS`), vIBSMono, vCBSMono, vIBSMonoReten, vCBSMonoReten, vIBSMonoRet, vCBSMonoRet (`gMono`) |
 | `isTot` | `total/ISTot/` | vIS |
+| `vNFTot` | `total/vNFTot` | (String) valor total da NF-e com IBS, CBS e IS (W60); null sem a tag. `valorTotalNota` devolve ele ou, sem ele, `icmsTot.vNF` |
 | `issqnTot` | `total/ISSQNtot/` | vServ, vBC, vISS |
 | `transp` | `transp/` | modFrete; da transportadora: CNPJ, CPF, xNome, IE, xEnder, xMun, UF; do veículo: placa, **placaUF**, RNTC; do **primeiro** `vol`: qVol, esp, marca, nVol, pesoL, pesoB |
 | `infAdic` | `infAdic/` | infCpl, infAdFisco |
@@ -365,6 +368,7 @@ Métodos de decisão (usados pelo template para exibir ou ocultar blocos):
   10. Produtos.
   11. Dados adicionais com QR Code.
 - **Itens:** colunas Descrição (com `[NCM] [cClassTrib]`), CST/CFOP (com o CST do IBS/CBS numa segunda linha), QTD/UN, VLR UNIT, VLR TOTAL, **Bases de cálculo** (ICMS, IBS/CBS, IS, IPI), **Alíquotas** (ICMS/CBS, IBS UF/IPI, IBS MUN/IS) e **Valor dos tributos**. Num item monofásico ad rem a linha de base vira "IBS/CBS QTD" (quantidade), as alíquotas saem em R$ por unidade e o valor do IBS sai numa linha única "IBS", sem abertura UF/Município; o mesmo vale para o valor de transferência de crédito e de ajuste de competência. Retenção, retido anteriormente, diferença de biocombustível e competência do ajuste saem numa linha complementar sob a descrição (`fmt.complementoIbsCbs`).
+- **Valor total da nota** (NT 2026.010 v1.10, item 4.11): o campo "VALOR TOTAL DA NOTA" imprime o `vNFTot` quando ele vem no XML e, sem ele, o `vNF` (`danfe.valorTotalNota`). A regra transitória dos itens 4.8 a 4.10 (valores "comerciais" de unitário, total do item, frete, seguro, desconto e outras despesas, com IBS/CBS/IS, que podem divergir do XML) não tem campo no XML: o template padrão imprime `vUnCom`, `vProd`, `vFrete`, `vSeg`, `vDesc` e `vOutro`. Para imprimir outro valor, use template próprio; a NT sugere explicar a diferença no `infAdFisco`.
 - **Dados adicionais encostados no rodapé da última folha**, como no DANFE Jasper: quando os itens não enchem a folha, o espaço que sobra fica em branco entre a tabela de itens e o bloco. Numa nota de várias folhas o bloco fica no pé da última (no Jasper ele fica sempre no pé da folha 1). O PDF é diagramado duas vezes para isso (ver 5.2, regra 10).
 - **Retrato** (`tpImp=1`): canhoto horizontal no topo.
 - **Paisagem** (`tpImp=2`): canhoto vertical à direita, na faixa de 25 mm.
@@ -398,7 +402,7 @@ O campo "Tipo de Regime de Apuração do IBS e da CBS" vem de `emit/tpRegimeIBSC
 
 A NF-e emitida no lugar de uma NFC-e (Ajuste SINIEF 13/26, regras na NT 2026.002) usa o **DANFE Simplificado Tipo 2**, um cupom em bobina. Com `tpImp=6` no XML, `impressaoPadraoNFe` já sai nesse leiaute, pelo template `danfe/v2/danfe-bobina.html` (`TEMPLATE_BOBINA`), o mesmo do DANFE NFC-e (seção 7.5); o resto da API é o mesmo (`impressaoPdfByte`, `impressaoDireta` etc.). Para imprimir o DANFE A4 de uma nota com `tpImp=6`, informe `setTemplate(ImpressaoDanfeV2Util.TEMPLATE_PADRAO)`.
 
-- **Papel:** bobina de 80 mm por padrão (`setLarguraPapelMm`, mínimo 56 mm). A altura da folha acompanha o conteúdo: o PDF sai numa folha só, do tamanho do cupom, e a nota não quebra em folhas. Margem lateral de 3 mm, ou 2,5 mm abaixo de 72 mm de papel (a NT pede 2 mm no mínimo).
+- **Papel:** bobina de 80 mm por padrão (`setLarguraPapelMm`, mínimo 56 mm). A altura da folha acompanha o conteúdo: o PDF sai numa folha só, do tamanho do cupom, e a nota não quebra em folhas. Margem lateral de 5 mm, configurável em `setMargemLateralMm` (mínimo 2 mm, que é o da NT; a soma das duas margens não passa da metade do papel). A impressora térmica só imprime a faixa do meio da bobina, 72 mm na de 80 mm e 48 mm na de 58 mm: com margem menor que 4 mm (80 mm) ou 5 mm (58 mm) a primeira letra de cada linha pode sair cortada. Em papel abaixo de 72 mm a fonte é menor e a chave de acesso sai em 4,7 pt para caber numa linha, inclusive no papel de 56 mm.
 - **QR Code:** a partir de 72 mm de papel, ao lado do consumidor e da identificação (figura 1A da NT); abaixo disso, centralizado (figura 1B). A imagem sai com 30 mm e já traz a margem: 4 módulos (zona de silêncio da ISO/IEC 18004) ou 10% do lado, o que for maior, este no QR v3 off-line, que leva a assinatura. O código ocupa 24,7 mm ou mais. A NT pede imagem de 25 mm no mínimo, com 22 mm de conteúdo e 3 mm de margem segura, e margem de 10% acima de 25 mm.
 - **Divisões, na ordem da NT:**
   1. Cabeçalho: logo (opcional), CNPJ ou CPF, razão social, endereço sem o país e "DANFE Simplificado Tipo 2".
@@ -482,11 +486,12 @@ O DANFE NFC-e sai pelo mesmo template de bobina do Simplificado Tipo 2, porque a
 
 Use o XML fictício de exemplo da biblioteca (`src/test/resources/DanfeV2Rtc.xml` neste repositório). Ele traz IBSCBS com e sem `gRed`, IS, quatro duplicatas, transporte, QR Code e é de homologação. Para a quebra de página use o `DanfeV2Rtc50Itens.xml`, que fica na mesma pasta: 50 itens que alternam entre três combinações (ICMS00 com IPI, ICMS60 com IS e `gRed`, e ICMS00 sem IPI), alguns com descrição longa e `infAdProd`, com totais que fecham. Teste também com XMLs reais do sistema.
 
-Na biblioteca, `ImpressaoDanfeV2UtilTest` (JUnit, roda no `mvn test`) cobre os cenários 1, 2, 3, 4, 4a, 5, 6, 8 e 9 abaixo; os exemplos `TesteImpressaoDanfeV2` e `TesteImpressaoDanfeV2QuebraPagina` (em `src/test/java/.../nfe/impressao`) geram os PDFs em `d:/teste` para conferência visual.
+Na biblioteca, `ImpressaoDanfeV2UtilTest` (JUnit, roda no `mvn test`) cobre os cenários 1, 1a, 2, 3, 4, 4a, 5, 6, 8 e 9 abaixo, `ImpressaoNfceECceTest` o 16; os exemplos `TesteImpressaoDanfeV2` e `TesteImpressaoDanfeV2QuebraPagina` (em `src/test/java/.../nfe/impressao`) geram os PDFs em `d:/teste` para conferência visual.
 
 | # | Cenário | Esperado |
 |---|---|---|
 | 1 | XML de exemplo, padrão | 1 folha retrato; quadro "TOTAL DO IBS / CBS / IS" com CBS 14,06, IBS UF 1,56, IS 3,12; marca "SEM VALOR FISCAL"; bloco "DADOS ADICIONAIS" no pé da folha, com o espaço livre entre os itens e ele |
+| 1a | XML de exemplo com `<vNFTot>1790.12</vNFTot>` em `total` | "VALOR TOTAL DA NOTA" 1.790,12 (o `vNFTot`, NT 2026.010 v1.10 item 4.11); "VALOR TOTAL DOS PRODUTOS" continua 1.656,00 |
 | 2 | Item 2 do exemplo (tem `gRed`) | Alíquotas CBS 0,36% e IBS UF 0,04% (efetivas), não 0,90% e 0,10% |
 | 3 | `setOrientacao(PAISAGEM)` | 1 folha paisagem com o canhoto vertical à direita |
 | 4 | `DanfeV2Rtc50Itens.xml` | Várias folhas (com o CSS atual: 3 em retrato, itens 1–11, 12–34, 35–50 + dados adicionais; 4 em paisagem, 1–5, 6–21, 22–37, 38–50 + dados adicionais; a contagem muda com ajustes de CSS e não é critério). Cada folha repete o quadro do emitente e o cabeçalho dos itens; "FOLHA n/total" correto; nenhum item cortado entre folhas; o bloco de dados adicionais nunca é dividido (pode ir inteiro para uma folha nova) |
@@ -503,6 +508,7 @@ Na biblioteca, `ImpressaoDanfeV2UtilTest` (JUnit, roda no `mvn test`) cobre os c
 | 13 | O mesmo com `tpEmis=9` e sem `protNFe` | "EMITIDA EM CONTINGÊNCIA / Pendente de autorização" duas vezes, sem protocolo, "Via do Consumidor"; com `setViaEstabelecimento(true)`, "Via do Estabelecimento" |
 | 14 | `DanfeNfce.xml` com `impressaoPadraoNFCe` | Cupom de 80 mm com o logo da NFC-e, "Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica", "CONSUMIDOR CPF: 123.456.789-09", PIX 100,00 e "NFC-e nº 000.000.321" (`ImpressaoNfceECceTest`; o exemplo `TesteImpressaoNFCe` gera o PDF) |
 | 15 | `CartaCorrecao.xml` com `impressaoPadraoCCe` | 1 folha A4 com "CARTA DE CORREÇÃO ELETRÔNICA", NF-e nº 000.000.123 série 001, a chave inteira, emitente e destinatário, sequência 2, protocolo, "135 - Evento registrado e vinculado a NF-e", a correção e as condições de uso; marca "SEM VALOR FISCAL" (`ImpressaoNfceECceTest`; o exemplo `TesteImpressaoCCe` gera o PDF) |
+| 16 | `DanfeNfce.xml` em 80 mm e em 58 mm (o Simplificado Tipo 2 usa o mesmo template) | Nenhum texto a menos de 5 mm da borda do papel; na térmica, nenhuma letra cortada nas laterais |
 
 ---
 
@@ -524,6 +530,7 @@ Na biblioteca, `ImpressaoDanfeV2UtilTest` (JUnit, roda no `mvn test`) cobre os c
 | Valores do IBS/CBS vazios num XML que os tem | XPath diferente do schema real (pendência 8.1); confira em qual dos quatro grupos de `imposto/IBSCBS` o item está (seção 6) |
 | Texto `null` impresso | Template próprio concatenando um valor ausente com `+`; use `fmt.primeiro(valor, '')` (seção 5.1) |
 | Muitas linhas INFO do openhtmltopdf no log | Comportamento padrão da biblioteca de PDF; silencie na aplicação (seção 2.2) |
+| Primeira letra de cada linha cortada no cupom (NFC-e ou Simplificado Tipo 2) | A térmica só imprime a faixa do meio da bobina (72 mm na de 80 mm, 48 mm na de 58 mm); até a 4.3.2 a margem era 3 mm. Use a versão com margem de 5 mm ou aumente `setMargemLateralMm`; confira também se o driver declara o papel com a largura real |
 | Acentos trocados | XML lido com o charset errado antes de chegar à biblioteca |
 
 ---
@@ -535,7 +542,7 @@ Pacote `br.com.swconsultoria.nfe.impressao.v2` deste repositório (este manual f
 | Arquivo | Função |
 |---|---|
 | `ImpressaoDanfeV2Util.java` | API pública (`impressaoPadraoNFe`, `impressaoPadraoNFCe`, `impressaoPadraoCCe`, HTML, PDF, impressão direta), escolha do template, Thymeleaf e openhtmltopdf |
-| `ImpressaoDanfeV2DTO.java` | Configuração (logo, template, orientação, canhoto, parâmetros; largura do papel e via do DANFE em bobina) |
+| `ImpressaoDanfeV2DTO.java` | Configuração (logo, template, orientação, canhoto, parâmetros; largura do papel, margem lateral e via do DANFE em bobina) |
 | `OrientacaoDanfeEnum.java` | AUTOMATICA / RETRATO / PAISAGEM |
 | `LeitorDanfeV2.java` | XPaths da NF-e/NFC-e e regras da NT (alíquota efetiva) |
 | `DanfeV2DTO.java` | Dados e regras de exibição do DANFE |

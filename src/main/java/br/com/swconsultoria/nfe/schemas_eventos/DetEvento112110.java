@@ -22,6 +22,7 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="descEvento">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="Informação de efetivo pagamento integral para liberar crédito presumido do adquirente"/>
  *             &lt;/restriction>
  *           &lt;/simpleType>
@@ -30,7 +31,9 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="tpAutor">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="1"/>
+ *               &lt;enumeration value="2"/>
  *             &lt;/restriction>
  *           &lt;/simpleType>
  *         &lt;/element>
@@ -38,12 +41,13 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="indQuitacao">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="1"/>
  *             &lt;/restriction>
  *           &lt;/simpleType>
  *         &lt;/element>
  *       &lt;/sequence>
- *       &lt;attribute name="versao">
+ *       &lt;attribute name="versao" use="required">
  *         &lt;simpleType>
  *           &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
  *             &lt;whiteSpace value="preserve"/>
@@ -79,7 +83,7 @@ public class DetEvento112110 {
     protected String verAplic;
     @XmlElement(required = true)
     protected String indQuitacao;
-    @XmlAttribute(name = "versao")
+    @XmlAttribute(name = "versao", required = true)
     protected String versao;
 
     /**

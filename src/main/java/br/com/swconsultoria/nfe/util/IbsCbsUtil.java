@@ -448,7 +448,8 @@ public class IbsCbsUtil {
     }
 
     /**
-     * Competência de apuração para gAjusteCompet e gCredPresIBSZFM (gYearMonth).
+     * Competência de apuração (gYearMonth) para gAjusteCompet, gCredPresIBSZFM e gTransfCred. No gTransfCred ela
+     * passou a ser obrigatória no PL 010i (NT 2025.002 v1.60, UB106a).
      */
     public void setCompetApur(javax.xml.datatype.XMLGregorianCalendar competApur) {
         this.competApur = competApur;
@@ -1370,6 +1371,7 @@ public class IbsCbsUtil {
 
     private TTransfCred montaTransfCred(TNFe.InfNFe.Det det) {
         TTransfCred transfCred = new TTransfCred();
+        transfCred.setCompetApur(competApur);
         BigDecimal ibsUf = calcularValorImposto(ObjetoUtil.getOrZero(pAliqIbsUf))
                 .add(calcularValorImposto(ObjetoUtil.getOrZero(pAliqIbsMun)));
         BigDecimal cbs = calcularValorImposto(ObjetoUtil.getOrZero(pAliqCbs));
@@ -1389,8 +1391,8 @@ public class IbsCbsUtil {
         return ajusteCompet;
     }
 
-    private TEstornoCred montaEstornoCred(TNFe.InfNFe.Det det) {
-        TEstornoCred estornoCred = new TEstornoCred();
+    private TEstornoCredNFe montaEstornoCred(TNFe.InfNFe.Det det) {
+        TEstornoCredNFe estornoCred = new TEstornoCredNFe();
         BigDecimal ibsTotal = calcularValorImposto(ObjetoUtil.getOrZero(pAliqIbsUf))
                 .add(calcularValorImposto(ObjetoUtil.getOrZero(pAliqIbsMun)));
         BigDecimal cbs = calcularValorImposto(ObjetoUtil.getOrZero(pAliqCbs));

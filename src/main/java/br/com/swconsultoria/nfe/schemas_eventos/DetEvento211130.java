@@ -24,6 +24,7 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="descEvento">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="Imobilização de Item"/>
  *             &lt;/restriction>
  *           &lt;/simpleType>
@@ -32,6 +33,7 @@ import javax.xml.bind.annotation.XmlType;
  *         &lt;element name="tpAutor">
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *               &lt;whiteSpace value="preserve"/>
  *               &lt;enumeration value="2"/>
  *             &lt;/restriction>
  *           &lt;/simpleType>
@@ -53,8 +55,8 @@ import javax.xml.bind.annotation.XmlType;
  *                             &lt;element name="uImobilizado">
  *                               &lt;simpleType>
  *                                 &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
- *                                   &lt;maxLength value="6"/>
  *                                   &lt;minLength value="1"/>
+ *                                   &lt;maxLength value="6"/>
  *                                 &lt;/restriction>
  *                               &lt;/simpleType>
  *                             &lt;/element>
@@ -70,7 +72,7 @@ import javax.xml.bind.annotation.XmlType;
  *           &lt;/complexType>
  *         &lt;/element>
  *       &lt;/sequence>
- *       &lt;attribute name="versao">
+ *       &lt;attribute name="versao" use="required">
  *         &lt;simpleType>
  *           &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
  *             &lt;whiteSpace value="preserve"/>
@@ -106,7 +108,7 @@ public class DetEvento211130 {
     protected String verAplic;
     @XmlElement(required = true)
     protected List<DetEvento211130.GImobilizacao> gImobilizacao;
-    @XmlAttribute(name = "versao")
+    @XmlAttribute(name = "versao", required = true)
     protected String versao;
 
     /**
@@ -280,8 +282,8 @@ public class DetEvento211130 {
      *                   &lt;element name="uImobilizado">
      *                     &lt;simpleType>
      *                       &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
-     *                         &lt;maxLength value="6"/>
      *                         &lt;minLength value="1"/>
+     *                         &lt;maxLength value="6"/>
      *                       &lt;/restriction>
      *                     &lt;/simpleType>
      *                   &lt;/element>
@@ -427,8 +429,8 @@ public class DetEvento211130 {
          *         &lt;element name="uImobilizado">
          *           &lt;simpleType>
          *             &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
-         *               &lt;maxLength value="6"/>
          *               &lt;minLength value="1"/>
+         *               &lt;maxLength value="6"/>
          *             &lt;/restriction>
          *           &lt;/simpleType>
          *         &lt;/element>

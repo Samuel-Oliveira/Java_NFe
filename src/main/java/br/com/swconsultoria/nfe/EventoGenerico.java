@@ -6,6 +6,7 @@ import br.com.swconsultoria.nfe.dom.enuns.ServicosEnum;
 import br.com.swconsultoria.nfe.exception.NfeException;
 import br.com.swconsultoria.nfe.schemas_eventos.TEnvEventoGenerico;
 import br.com.swconsultoria.nfe.schemas_eventos.TRetEnvEventoGenerico;
+import br.com.swconsultoria.nfe.util.EventoGenericoUtil;
 import br.com.swconsultoria.nfe.util.XmlNfeUtil;
 
 import javax.xml.bind.JAXBException;
@@ -27,7 +28,9 @@ class EventoGenerico {
 					.replace("<evento v", "<evento xmlns=\"http://www.portalfiscal.inf.br/nfe\" v")
 					.replace("<detEvento v", "<detEvento xmlns=\"http://www.portalfiscal.inf.br/nfe\" v");
 
-			xml = Eventos.enviarEvento(config, xml, ServicosEnum.EVENTO_GENERICO, valida, true, DocumentoEnum.NFE);
+			// SVRS, ou Ambiente Nacional para o 211122 (NT 2026.011) e o cancelamento dele
+			ServicosEnum servico = EventoGenericoUtil.servico(enviEvento);
+			xml = Eventos.enviarEvento(config, xml, servico, valida, true, DocumentoEnum.NFE);
 
 			return XmlNfeUtil.xmlToObject(xml, TRetEnvEventoGenerico.class);
 

@@ -392,6 +392,18 @@ import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
  *                                 &lt;/restriction>
  *                               &lt;/simpleType>
  *                             &lt;/element>
+ *                             &lt;element name="gIdentificacaoAdicional" type="{http://www.portalfiscal.inf.br/nfe}TIdentificacaoAdicional" minOccurs="0"/>
+ *                             &lt;element name="gContranotaPR" minOccurs="0">
+ *                               &lt;complexType>
+ *                                 &lt;complexContent>
+ *                                   &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+ *                                     &lt;sequence>
+ *                                       &lt;element name="cIndOpCN" type="{http://www.portalfiscal.inf.br/nfe}TcIndOpCN"/>
+ *                                     &lt;/sequence>
+ *                                   &lt;/restriction>
+ *                                 &lt;/complexContent>
+ *                               &lt;/complexType>
+ *                             &lt;/element>
  *                           &lt;/sequence>
  *                         &lt;/restriction>
  *                       &lt;/complexContent>
@@ -522,6 +534,15 @@ import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
  *                                 &lt;/restriction>
  *                               &lt;/simpleType>
  *                             &lt;/element>
+ *                             &lt;element name="cCIBObra" minOccurs="0">
+ *                               &lt;simpleType>
+ *                                 &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
+ *                                   &lt;whiteSpace value="preserve"/>
+ *                                   &lt;length value="12"/>
+ *                                 &lt;/restriction>
+ *                               &lt;/simpleType>
+ *                             &lt;/element>
+ *                             &lt;element name="gIdentificacaoAdicional" type="{http://www.portalfiscal.inf.br/nfe}TIdentificacaoAdicional" minOccurs="0"/>
  *                           &lt;/sequence>
  *                         &lt;/restriction>
  *                       &lt;/complexContent>
@@ -655,6 +676,14 @@ import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
  *                                           &lt;/restriction>
  *                                         &lt;/simpleType>
  *                                       &lt;/element>
+ *                                       &lt;element name="nDPI" minOccurs="0">
+ *                                         &lt;simpleType>
+ *                                           &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *                                             &lt;whiteSpace value="preserve"/>
+ *                                             &lt;pattern value="20[0-9]{13}"/>
+ *                                           &lt;/restriction>
+ *                                         &lt;/simpleType>
+ *                                       &lt;/element>
  *                                       &lt;element name="CFOP">
  *                                         &lt;simpleType>
  *                                           &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
@@ -722,6 +751,8 @@ import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
  *                                           &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
  *                                             &lt;whiteSpace value="preserve"/>
  *                                             &lt;enumeration value="1"/>
+ *                                             &lt;enumeration value="2"/>
+ *                                             &lt;enumeration value="3"/>
  *                                           &lt;/restriction>
  *                                         &lt;/simpleType>
  *                                       &lt;/element>
@@ -1395,6 +1426,49 @@ import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
  *                                               &lt;pattern value="[0-9]{20}"/>
  *                                             &lt;/restriction>
  *                                           &lt;/simpleType>
+ *                                         &lt;/element>
+ *                                         &lt;element name="identProd">
+ *                                           &lt;complexType>
+ *                                             &lt;complexContent>
+ *                                               &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+ *                                                 &lt;sequence>
+ *                                                   &lt;element name="tpIdentProd" minOccurs="0">
+ *                                                     &lt;simpleType>
+ *                                                       &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *                                                         &lt;whiteSpace value="preserve"/>
+ *                                                         &lt;enumeration value="01"/>
+ *                                                         &lt;enumeration value="02"/>
+ *                                                         &lt;enumeration value="03"/>
+ *                                                         &lt;enumeration value="04"/>
+ *                                                         &lt;enumeration value="05"/>
+ *                                                         &lt;enumeration value="90"/>
+ *                                                         &lt;enumeration value="91"/>
+ *                                                         &lt;enumeration value="99"/>
+ *                                                       &lt;/restriction>
+ *                                                     &lt;/simpleType>
+ *                                                   &lt;/element>
+ *                                                   &lt;element name="cIdentProd" minOccurs="0">
+ *                                                     &lt;simpleType>
+ *                                                       &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
+ *                                                         &lt;whiteSpace value="preserve"/>
+ *                                                         &lt;minLength value="2"/>
+ *                                                         &lt;maxLength value="50"/>
+ *                                                       &lt;/restriction>
+ *                                                     &lt;/simpleType>
+ *                                                   &lt;/element>
+ *                                                   &lt;element name="indAutomotor" minOccurs="0">
+ *                                                     &lt;simpleType>
+ *                                                       &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *                                                         &lt;whiteSpace value="preserve"/>
+ *                                                         &lt;enumeration value="0"/>
+ *                                                         &lt;enumeration value="1"/>
+ *                                                       &lt;/restriction>
+ *                                                     &lt;/simpleType>
+ *                                                   &lt;/element>
+ *                                                 &lt;/sequence>
+ *                                               &lt;/restriction>
+ *                                             &lt;/complexContent>
+ *                                           &lt;/complexType>
  *                                         &lt;/element>
  *                                       &lt;/choice>
  *                                     &lt;/sequence>
@@ -3028,7 +3102,7 @@ import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
  *                               &lt;/complexType>
  *                             &lt;/element>
  *                             &lt;element name="vItem" type="{http://www.portalfiscal.inf.br/nfe}TDec_1302" minOccurs="0"/>
- *                             &lt;element name="DFeReferenciado" minOccurs="0">
+ *                             &lt;element name="DFeReferenciado" maxOccurs="99" minOccurs="0">
  *                               &lt;complexType>
  *                                 &lt;complexContent>
  *                                   &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
@@ -3041,6 +3115,37 @@ import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
  *                                             &lt;pattern value="[1-9]{1}[0-9]{0,1}|[1-8]{1}[0-9]{2}|[9]{1}[0-8]{1}[0-9]{1}|[9]{1}[9]{1}[0]{1}"/>
  *                                           &lt;/restriction>
  *                                         &lt;/simpleType>
+ *                                       &lt;/element>
+ *                                       &lt;element name="indRefPerda" minOccurs="0">
+ *                                         &lt;simpleType>
+ *                                           &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+ *                                             &lt;whiteSpace value="preserve"/>
+ *                                             &lt;enumeration value="1"/>
+ *                                             &lt;enumeration value="2"/>
+ *                                             &lt;enumeration value="3"/>
+ *                                           &lt;/restriction>
+ *                                         &lt;/simpleType>
+ *                                       &lt;/element>
+ *                                     &lt;/sequence>
+ *                                   &lt;/restriction>
+ *                                 &lt;/complexContent>
+ *                               &lt;/complexType>
+ *                             &lt;/element>
+ *                             &lt;element name="gPagAntecipado" minOccurs="0">
+ *                               &lt;complexType>
+ *                                 &lt;complexContent>
+ *                                   &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+ *                                     &lt;sequence>
+ *                                       &lt;element name="gRefNFe" maxOccurs="99">
+ *                                         &lt;complexType>
+ *                                           &lt;complexContent>
+ *                                             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+ *                                               &lt;sequence>
+ *                                                 &lt;element name="refNFe" type="{http://www.portalfiscal.inf.br/nfe}TChNFe"/>
+ *                                               &lt;/sequence>
+ *                                             &lt;/restriction>
+ *                                           &lt;/complexContent>
+ *                                         &lt;/complexType>
  *                                       &lt;/element>
  *                                     &lt;/sequence>
  *                                   &lt;/restriction>
@@ -4374,6 +4479,18 @@ public class TNFe {
      *                       &lt;/restriction>
      *                     &lt;/simpleType>
      *                   &lt;/element>
+     *                   &lt;element name="gIdentificacaoAdicional" type="{http://www.portalfiscal.inf.br/nfe}TIdentificacaoAdicional" minOccurs="0"/>
+     *                   &lt;element name="gContranotaPR" minOccurs="0">
+     *                     &lt;complexType>
+     *                       &lt;complexContent>
+     *                         &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+     *                           &lt;sequence>
+     *                             &lt;element name="cIndOpCN" type="{http://www.portalfiscal.inf.br/nfe}TcIndOpCN"/>
+     *                           &lt;/sequence>
+     *                         &lt;/restriction>
+     *                       &lt;/complexContent>
+     *                     &lt;/complexType>
+     *                   &lt;/element>
      *                 &lt;/sequence>
      *               &lt;/restriction>
      *             &lt;/complexContent>
@@ -4504,6 +4621,15 @@ public class TNFe {
      *                       &lt;/restriction>
      *                     &lt;/simpleType>
      *                   &lt;/element>
+     *                   &lt;element name="cCIBObra" minOccurs="0">
+     *                     &lt;simpleType>
+     *                       &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
+     *                         &lt;whiteSpace value="preserve"/>
+     *                         &lt;length value="12"/>
+     *                       &lt;/restriction>
+     *                     &lt;/simpleType>
+     *                   &lt;/element>
+     *                   &lt;element name="gIdentificacaoAdicional" type="{http://www.portalfiscal.inf.br/nfe}TIdentificacaoAdicional" minOccurs="0"/>
      *                 &lt;/sequence>
      *               &lt;/restriction>
      *             &lt;/complexContent>
@@ -4637,6 +4763,14 @@ public class TNFe {
      *                                 &lt;/restriction>
      *                               &lt;/simpleType>
      *                             &lt;/element>
+     *                             &lt;element name="nDPI" minOccurs="0">
+     *                               &lt;simpleType>
+     *                                 &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+     *                                   &lt;whiteSpace value="preserve"/>
+     *                                   &lt;pattern value="20[0-9]{13}"/>
+     *                                 &lt;/restriction>
+     *                               &lt;/simpleType>
+     *                             &lt;/element>
      *                             &lt;element name="CFOP">
      *                               &lt;simpleType>
      *                                 &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
@@ -4704,6 +4838,8 @@ public class TNFe {
      *                                 &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
      *                                   &lt;whiteSpace value="preserve"/>
      *                                   &lt;enumeration value="1"/>
+     *                                   &lt;enumeration value="2"/>
+     *                                   &lt;enumeration value="3"/>
      *                                 &lt;/restriction>
      *                               &lt;/simpleType>
      *                             &lt;/element>
@@ -5377,6 +5513,49 @@ public class TNFe {
      *                                     &lt;pattern value="[0-9]{20}"/>
      *                                   &lt;/restriction>
      *                                 &lt;/simpleType>
+     *                               &lt;/element>
+     *                               &lt;element name="identProd">
+     *                                 &lt;complexType>
+     *                                   &lt;complexContent>
+     *                                     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+     *                                       &lt;sequence>
+     *                                         &lt;element name="tpIdentProd" minOccurs="0">
+     *                                           &lt;simpleType>
+     *                                             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+     *                                               &lt;whiteSpace value="preserve"/>
+     *                                               &lt;enumeration value="01"/>
+     *                                               &lt;enumeration value="02"/>
+     *                                               &lt;enumeration value="03"/>
+     *                                               &lt;enumeration value="04"/>
+     *                                               &lt;enumeration value="05"/>
+     *                                               &lt;enumeration value="90"/>
+     *                                               &lt;enumeration value="91"/>
+     *                                               &lt;enumeration value="99"/>
+     *                                             &lt;/restriction>
+     *                                           &lt;/simpleType>
+     *                                         &lt;/element>
+     *                                         &lt;element name="cIdentProd" minOccurs="0">
+     *                                           &lt;simpleType>
+     *                                             &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
+     *                                               &lt;whiteSpace value="preserve"/>
+     *                                               &lt;minLength value="2"/>
+     *                                               &lt;maxLength value="50"/>
+     *                                             &lt;/restriction>
+     *                                           &lt;/simpleType>
+     *                                         &lt;/element>
+     *                                         &lt;element name="indAutomotor" minOccurs="0">
+     *                                           &lt;simpleType>
+     *                                             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+     *                                               &lt;whiteSpace value="preserve"/>
+     *                                               &lt;enumeration value="0"/>
+     *                                               &lt;enumeration value="1"/>
+     *                                             &lt;/restriction>
+     *                                           &lt;/simpleType>
+     *                                         &lt;/element>
+     *                                       &lt;/sequence>
+     *                                     &lt;/restriction>
+     *                                   &lt;/complexContent>
+     *                                 &lt;/complexType>
      *                               &lt;/element>
      *                             &lt;/choice>
      *                           &lt;/sequence>
@@ -7010,7 +7189,7 @@ public class TNFe {
      *                     &lt;/complexType>
      *                   &lt;/element>
      *                   &lt;element name="vItem" type="{http://www.portalfiscal.inf.br/nfe}TDec_1302" minOccurs="0"/>
-     *                   &lt;element name="DFeReferenciado" minOccurs="0">
+     *                   &lt;element name="DFeReferenciado" maxOccurs="99" minOccurs="0">
      *                     &lt;complexType>
      *                       &lt;complexContent>
      *                         &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
@@ -7023,6 +7202,37 @@ public class TNFe {
      *                                   &lt;pattern value="[1-9]{1}[0-9]{0,1}|[1-8]{1}[0-9]{2}|[9]{1}[0-8]{1}[0-9]{1}|[9]{1}[9]{1}[0]{1}"/>
      *                                 &lt;/restriction>
      *                               &lt;/simpleType>
+     *                             &lt;/element>
+     *                             &lt;element name="indRefPerda" minOccurs="0">
+     *                               &lt;simpleType>
+     *                                 &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+     *                                   &lt;whiteSpace value="preserve"/>
+     *                                   &lt;enumeration value="1"/>
+     *                                   &lt;enumeration value="2"/>
+     *                                   &lt;enumeration value="3"/>
+     *                                 &lt;/restriction>
+     *                               &lt;/simpleType>
+     *                             &lt;/element>
+     *                           &lt;/sequence>
+     *                         &lt;/restriction>
+     *                       &lt;/complexContent>
+     *                     &lt;/complexType>
+     *                   &lt;/element>
+     *                   &lt;element name="gPagAntecipado" minOccurs="0">
+     *                     &lt;complexType>
+     *                       &lt;complexContent>
+     *                         &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+     *                           &lt;sequence>
+     *                             &lt;element name="gRefNFe" maxOccurs="99">
+     *                               &lt;complexType>
+     *                                 &lt;complexContent>
+     *                                   &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+     *                                     &lt;sequence>
+     *                                       &lt;element name="refNFe" type="{http://www.portalfiscal.inf.br/nfe}TChNFe"/>
+     *                                     &lt;/sequence>
+     *                                   &lt;/restriction>
+     *                                 &lt;/complexContent>
+     *                               &lt;/complexType>
      *                             &lt;/element>
      *                           &lt;/sequence>
      *                         &lt;/restriction>
@@ -10493,6 +10703,15 @@ public class TNFe {
          *             &lt;/restriction>
          *           &lt;/simpleType>
          *         &lt;/element>
+         *         &lt;element name="cCIBObra" minOccurs="0">
+         *           &lt;simpleType>
+         *             &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
+         *               &lt;whiteSpace value="preserve"/>
+         *               &lt;length value="12"/>
+         *             &lt;/restriction>
+         *           &lt;/simpleType>
+         *         &lt;/element>
+         *         &lt;element name="gIdentificacaoAdicional" type="{http://www.portalfiscal.inf.br/nfe}TIdentificacaoAdicional" minOccurs="0"/>
          *       &lt;/sequence>
          *     &lt;/restriction>
          *   &lt;/complexContent>
@@ -10512,7 +10731,9 @@ public class TNFe {
             "ie",
             "isuf",
             "im",
-            "email"
+            "email",
+            "ccibObra",
+            "gIdentificacaoAdicional"
         })
         public static class Dest {
 
@@ -10532,6 +10753,9 @@ public class TNFe {
             @XmlElement(name = "IM")
             protected String im;
             protected String email;
+            @XmlElement(name = "cCIBObra")
+            protected String ccibObra;
+            protected TIdentificacaoAdicional gIdentificacaoAdicional;
 
             /**
              * Obtém o valor da propriedade cnpj.
@@ -10773,6 +10997,54 @@ public class TNFe {
                 this.email = value;
             }
 
+            /**
+             * Obtém o valor da propriedade ccibObra.
+             * 
+             * @return
+             *     possible object is
+             *     {@link String }
+             *     
+             */
+            public String getCCIBObra() {
+                return ccibObra;
+            }
+
+            /**
+             * Define o valor da propriedade ccibObra.
+             * 
+             * @param value
+             *     allowed object is
+             *     {@link String }
+             *     
+             */
+            public void setCCIBObra(String value) {
+                this.ccibObra = value;
+            }
+
+            /**
+             * Obtém o valor da propriedade gIdentificacaoAdicional.
+             * 
+             * @return
+             *     possible object is
+             *     {@link TIdentificacaoAdicional }
+             *     
+             */
+            public TIdentificacaoAdicional getGIdentificacaoAdicional() {
+                return gIdentificacaoAdicional;
+            }
+
+            /**
+             * Define o valor da propriedade gIdentificacaoAdicional.
+             * 
+             * @param value
+             *     allowed object is
+             *     {@link TIdentificacaoAdicional }
+             *     
+             */
+            public void setGIdentificacaoAdicional(TIdentificacaoAdicional value) {
+                this.gIdentificacaoAdicional = value;
+            }
+
         }
 
 
@@ -10895,6 +11167,14 @@ public class TNFe {
          *                       &lt;/restriction>
          *                     &lt;/simpleType>
          *                   &lt;/element>
+         *                   &lt;element name="nDPI" minOccurs="0">
+         *                     &lt;simpleType>
+         *                       &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+         *                         &lt;whiteSpace value="preserve"/>
+         *                         &lt;pattern value="20[0-9]{13}"/>
+         *                       &lt;/restriction>
+         *                     &lt;/simpleType>
+         *                   &lt;/element>
          *                   &lt;element name="CFOP">
          *                     &lt;simpleType>
          *                       &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
@@ -10962,6 +11242,8 @@ public class TNFe {
          *                       &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
          *                         &lt;whiteSpace value="preserve"/>
          *                         &lt;enumeration value="1"/>
+         *                         &lt;enumeration value="2"/>
+         *                         &lt;enumeration value="3"/>
          *                       &lt;/restriction>
          *                     &lt;/simpleType>
          *                   &lt;/element>
@@ -11635,6 +11917,49 @@ public class TNFe {
          *                           &lt;pattern value="[0-9]{20}"/>
          *                         &lt;/restriction>
          *                       &lt;/simpleType>
+         *                     &lt;/element>
+         *                     &lt;element name="identProd">
+         *                       &lt;complexType>
+         *                         &lt;complexContent>
+         *                           &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+         *                             &lt;sequence>
+         *                               &lt;element name="tpIdentProd" minOccurs="0">
+         *                                 &lt;simpleType>
+         *                                   &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+         *                                     &lt;whiteSpace value="preserve"/>
+         *                                     &lt;enumeration value="01"/>
+         *                                     &lt;enumeration value="02"/>
+         *                                     &lt;enumeration value="03"/>
+         *                                     &lt;enumeration value="04"/>
+         *                                     &lt;enumeration value="05"/>
+         *                                     &lt;enumeration value="90"/>
+         *                                     &lt;enumeration value="91"/>
+         *                                     &lt;enumeration value="99"/>
+         *                                   &lt;/restriction>
+         *                                 &lt;/simpleType>
+         *                               &lt;/element>
+         *                               &lt;element name="cIdentProd" minOccurs="0">
+         *                                 &lt;simpleType>
+         *                                   &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
+         *                                     &lt;whiteSpace value="preserve"/>
+         *                                     &lt;minLength value="2"/>
+         *                                     &lt;maxLength value="50"/>
+         *                                   &lt;/restriction>
+         *                                 &lt;/simpleType>
+         *                               &lt;/element>
+         *                               &lt;element name="indAutomotor" minOccurs="0">
+         *                                 &lt;simpleType>
+         *                                   &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+         *                                     &lt;whiteSpace value="preserve"/>
+         *                                     &lt;enumeration value="0"/>
+         *                                     &lt;enumeration value="1"/>
+         *                                   &lt;/restriction>
+         *                                 &lt;/simpleType>
+         *                               &lt;/element>
+         *                             &lt;/sequence>
+         *                           &lt;/restriction>
+         *                         &lt;/complexContent>
+         *                       &lt;/complexType>
          *                     &lt;/element>
          *                   &lt;/choice>
          *                 &lt;/sequence>
@@ -13268,7 +13593,7 @@ public class TNFe {
          *           &lt;/complexType>
          *         &lt;/element>
          *         &lt;element name="vItem" type="{http://www.portalfiscal.inf.br/nfe}TDec_1302" minOccurs="0"/>
-         *         &lt;element name="DFeReferenciado" minOccurs="0">
+         *         &lt;element name="DFeReferenciado" maxOccurs="99" minOccurs="0">
          *           &lt;complexType>
          *             &lt;complexContent>
          *               &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
@@ -13281,6 +13606,37 @@ public class TNFe {
          *                         &lt;pattern value="[1-9]{1}[0-9]{0,1}|[1-8]{1}[0-9]{2}|[9]{1}[0-8]{1}[0-9]{1}|[9]{1}[9]{1}[0]{1}"/>
          *                       &lt;/restriction>
          *                     &lt;/simpleType>
+         *                   &lt;/element>
+         *                   &lt;element name="indRefPerda" minOccurs="0">
+         *                     &lt;simpleType>
+         *                       &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+         *                         &lt;whiteSpace value="preserve"/>
+         *                         &lt;enumeration value="1"/>
+         *                         &lt;enumeration value="2"/>
+         *                         &lt;enumeration value="3"/>
+         *                       &lt;/restriction>
+         *                     &lt;/simpleType>
+         *                   &lt;/element>
+         *                 &lt;/sequence>
+         *               &lt;/restriction>
+         *             &lt;/complexContent>
+         *           &lt;/complexType>
+         *         &lt;/element>
+         *         &lt;element name="gPagAntecipado" minOccurs="0">
+         *           &lt;complexType>
+         *             &lt;complexContent>
+         *               &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+         *                 &lt;sequence>
+         *                   &lt;element name="gRefNFe" maxOccurs="99">
+         *                     &lt;complexType>
+         *                       &lt;complexContent>
+         *                         &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+         *                           &lt;sequence>
+         *                             &lt;element name="refNFe" type="{http://www.portalfiscal.inf.br/nfe}TChNFe"/>
+         *                           &lt;/sequence>
+         *                         &lt;/restriction>
+         *                       &lt;/complexContent>
+         *                     &lt;/complexType>
          *                   &lt;/element>
          *                 &lt;/sequence>
          *               &lt;/restriction>
@@ -13311,7 +13667,8 @@ public class TNFe {
             "infAdProd",
             "obsItem",
             "vItem",
-            "dFeReferenciado"
+            "dFeReferenciado",
+            "gPagAntecipado"
         })
         public static class Det {
 
@@ -13324,7 +13681,8 @@ public class TNFe {
             protected TNFe.InfNFe.Det.ObsItem obsItem;
             protected String vItem;
             @XmlElement(name = "DFeReferenciado")
-            protected TNFe.InfNFe.Det.DFeReferenciado dFeReferenciado;
+            protected List<TNFe.InfNFe.Det.DFeReferenciado> dFeReferenciado;
+            protected TNFe.InfNFe.Det.GPagAntecipado gPagAntecipado;
             @XmlAttribute(name = "nItem", required = true)
             protected String nItem;
 
@@ -13473,27 +13831,56 @@ public class TNFe {
             }
 
             /**
-             * Obtém o valor da propriedade dFeReferenciado.
+             * Gets the value of the dFeReferenciado property.
              * 
-             * @return
-             *     possible object is
-             *     {@link TNFe.InfNFe.Det.DFeReferenciado }
-             *     
+             * <p>
+             * This accessor method returns a reference to the live list,
+             * not a snapshot. Therefore any modification you make to the
+             * returned list will be present inside the JAXB object.
+             * This is why there is not a <CODE>set</CODE> method for the dFeReferenciado property.
+             * 
+             * <p>
+             * For example, to add a new item, do as follows:
+             * <pre>
+             *    getDFeReferenciado().add(newItem);
+             * </pre>
+             * 
+             * 
+             * <p>
+             * Objects of the following type(s) are allowed in the list
+             * {@link TNFe.InfNFe.Det.DFeReferenciado }
+             * 
+             * 
              */
-            public TNFe.InfNFe.Det.DFeReferenciado getDFeReferenciado() {
-                return dFeReferenciado;
+            public List<TNFe.InfNFe.Det.DFeReferenciado> getDFeReferenciado() {
+                if (dFeReferenciado == null) {
+                    dFeReferenciado = new ArrayList<TNFe.InfNFe.Det.DFeReferenciado>();
+                }
+                return this.dFeReferenciado;
             }
 
             /**
-             * Define o valor da propriedade dFeReferenciado.
+             * Obtém o valor da propriedade gPagAntecipado.
+             * 
+             * @return
+             *     possible object is
+             *     {@link TNFe.InfNFe.Det.GPagAntecipado }
+             *     
+             */
+            public TNFe.InfNFe.Det.GPagAntecipado getGPagAntecipado() {
+                return gPagAntecipado;
+            }
+
+            /**
+             * Define o valor da propriedade gPagAntecipado.
              * 
              * @param value
              *     allowed object is
-             *     {@link TNFe.InfNFe.Det.DFeReferenciado }
+             *     {@link TNFe.InfNFe.Det.GPagAntecipado }
              *     
              */
-            public void setDFeReferenciado(TNFe.InfNFe.Det.DFeReferenciado value) {
-                this.dFeReferenciado = value;
+            public void setGPagAntecipado(TNFe.InfNFe.Det.GPagAntecipado value) {
+                this.gPagAntecipado = value;
             }
 
             /**
@@ -13540,6 +13927,16 @@ public class TNFe {
              *             &lt;/restriction>
              *           &lt;/simpleType>
              *         &lt;/element>
+             *         &lt;element name="indRefPerda" minOccurs="0">
+             *           &lt;simpleType>
+             *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+             *               &lt;whiteSpace value="preserve"/>
+             *               &lt;enumeration value="1"/>
+             *               &lt;enumeration value="2"/>
+             *               &lt;enumeration value="3"/>
+             *             &lt;/restriction>
+             *           &lt;/simpleType>
+             *         &lt;/element>
              *       &lt;/sequence>
              *     &lt;/restriction>
              *   &lt;/complexContent>
@@ -13551,13 +13948,15 @@ public class TNFe {
             @XmlAccessorType(XmlAccessType.FIELD)
             @XmlType(name = "", propOrder = {
                 "chaveAcesso",
-                "nItem"
+                "nItem",
+                "indRefPerda"
             })
             public static class DFeReferenciado {
 
                 @XmlElement(required = true)
                 protected String chaveAcesso;
                 protected String nItem;
+                protected String indRefPerda;
 
                 /**
                  * Obtém o valor da propriedade chaveAcesso.
@@ -13605,6 +14004,155 @@ public class TNFe {
                  */
                 public void setNItem(String value) {
                     this.nItem = value;
+                }
+
+                /**
+                 * Obtém o valor da propriedade indRefPerda.
+                 * 
+                 * @return
+                 *     possible object is
+                 *     {@link String }
+                 *     
+                 */
+                public String getIndRefPerda() {
+                    return indRefPerda;
+                }
+
+                /**
+                 * Define o valor da propriedade indRefPerda.
+                 * 
+                 * @param value
+                 *     allowed object is
+                 *     {@link String }
+                 *     
+                 */
+                public void setIndRefPerda(String value) {
+                    this.indRefPerda = value;
+                }
+
+            }
+
+
+            /**
+             * <p>Classe Java de anonymous complex type.
+             * 
+             * <p>O seguinte fragmento do esquema especifica o conteúdo esperado contido dentro desta classe.
+             * 
+             * <pre>
+             * &lt;complexType>
+             *   &lt;complexContent>
+             *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+             *       &lt;sequence>
+             *         &lt;element name="gRefNFe" maxOccurs="99">
+             *           &lt;complexType>
+             *             &lt;complexContent>
+             *               &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+             *                 &lt;sequence>
+             *                   &lt;element name="refNFe" type="{http://www.portalfiscal.inf.br/nfe}TChNFe"/>
+             *                 &lt;/sequence>
+             *               &lt;/restriction>
+             *             &lt;/complexContent>
+             *           &lt;/complexType>
+             *         &lt;/element>
+             *       &lt;/sequence>
+             *     &lt;/restriction>
+             *   &lt;/complexContent>
+             * &lt;/complexType>
+             * </pre>
+             * 
+             * 
+             */
+            @XmlAccessorType(XmlAccessType.FIELD)
+            @XmlType(name = "", propOrder = {
+                "gRefNFe"
+            })
+            public static class GPagAntecipado {
+
+                @XmlElement(required = true)
+                protected List<TNFe.InfNFe.Det.GPagAntecipado.GRefNFe> gRefNFe;
+
+                /**
+                 * Gets the value of the gRefNFe property.
+                 * 
+                 * <p>
+                 * This accessor method returns a reference to the live list,
+                 * not a snapshot. Therefore any modification you make to the
+                 * returned list will be present inside the JAXB object.
+                 * This is why there is not a <CODE>set</CODE> method for the gRefNFe property.
+                 * 
+                 * <p>
+                 * For example, to add a new item, do as follows:
+                 * <pre>
+                 *    getGRefNFe().add(newItem);
+                 * </pre>
+                 * 
+                 * 
+                 * <p>
+                 * Objects of the following type(s) are allowed in the list
+                 * {@link TNFe.InfNFe.Det.GPagAntecipado.GRefNFe }
+                 * 
+                 * 
+                 */
+                public List<TNFe.InfNFe.Det.GPagAntecipado.GRefNFe> getGRefNFe() {
+                    if (gRefNFe == null) {
+                        gRefNFe = new ArrayList<TNFe.InfNFe.Det.GPagAntecipado.GRefNFe>();
+                    }
+                    return this.gRefNFe;
+                }
+
+
+                /**
+                 * <p>Classe Java de anonymous complex type.
+                 * 
+                 * <p>O seguinte fragmento do esquema especifica o conteúdo esperado contido dentro desta classe.
+                 * 
+                 * <pre>
+                 * &lt;complexType>
+                 *   &lt;complexContent>
+                 *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+                 *       &lt;sequence>
+                 *         &lt;element name="refNFe" type="{http://www.portalfiscal.inf.br/nfe}TChNFe"/>
+                 *       &lt;/sequence>
+                 *     &lt;/restriction>
+                 *   &lt;/complexContent>
+                 * &lt;/complexType>
+                 * </pre>
+                 * 
+                 * 
+                 */
+                @XmlAccessorType(XmlAccessType.FIELD)
+                @XmlType(name = "", propOrder = {
+                    "refNFe"
+                })
+                public static class GRefNFe {
+
+                    @XmlElement(required = true)
+                    protected String refNFe;
+
+                    /**
+                     * Obtém o valor da propriedade refNFe.
+                     * 
+                     * @return
+                     *     possible object is
+                     *     {@link String }
+                     *     
+                     */
+                    public String getRefNFe() {
+                        return refNFe;
+                    }
+
+                    /**
+                     * Define o valor da propriedade refNFe.
+                     * 
+                     * @param value
+                     *     allowed object is
+                     *     {@link String }
+                     *     
+                     */
+                    public void setRefNFe(String value) {
+                        this.refNFe = value;
+                    }
+
                 }
 
             }
@@ -15158,18 +15706,18 @@ public class TNFe {
             public static class Imposto {
 
                 @XmlElementRefs({
-                    @XmlElementRef(name = "vTotTrib", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
-                    @XmlElementRef(name = "PIS", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
-                    @XmlElementRef(name = "IS", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
-                    @XmlElementRef(name = "ISSQN", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
-                    @XmlElementRef(name = "IPI", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
                     @XmlElementRef(name = "ICMSUFDest", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
-                    @XmlElementRef(name = "ICMS", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
-                    @XmlElementRef(name = "COFINS", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
-                    @XmlElementRef(name = "COFINSST", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
+                    @XmlElementRef(name = "IBSCBS", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
+                    @XmlElementRef(name = "ISSQN", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
+                    @XmlElementRef(name = "IS", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
                     @XmlElementRef(name = "II", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
+                    @XmlElementRef(name = "COFINS", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
+                    @XmlElementRef(name = "vTotTrib", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
+                    @XmlElementRef(name = "IPI", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
+                    @XmlElementRef(name = "ICMS", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
+                    @XmlElementRef(name = "PIS", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
                     @XmlElementRef(name = "PISST", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false),
-                    @XmlElementRef(name = "IBSCBS", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false)
+                    @XmlElementRef(name = "COFINSST", namespace = "http://www.portalfiscal.inf.br/nfe", type = JAXBElement.class, required = false)
                 })
                 protected List<JAXBElement<?>> content;
 
@@ -15179,8 +15727,8 @@ public class TNFe {
                  * <p>
                  * Você está obtendo esta propriedade "catch-all" pelo seguinte motivo: 
                  * O nome do campo "IPI" é usado por duas partes diferentes de um esquema. Consulte: 
-                 * linha 4507 de file:/D:/Workspace/Java_NFe/schemas/leiauteNFe_v4.00.xsd
-                 * linha 4475 de file:/D:/Workspace/Java_NFe/schemas/leiauteNFe_v4.00.xsd
+                 * linha 4621 de file:/D:/Workspace/Java_NFe/schemas/leiauteNFe_v4.00.xsd
+                 * linha 4589 de file:/D:/Workspace/Java_NFe/schemas/leiauteNFe_v4.00.xsd
                  * <p>
                  * Para eliminar esta propriedade, aplique uma personalização de propriedade a uma 
                  * das seguintes declarações, a fim de alterar seus nomes: 
@@ -15201,18 +15749,18 @@ public class TNFe {
                  * 
                  * <p>
                  * Objects of the following type(s) are allowed in the list
-                 * {@link JAXBElement }{@code <}{@link String }{@code >}
-                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.PIS }{@code >}
-                 * {@link JAXBElement }{@code <}{@link TIS }{@code >}
-                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.ISSQN }{@code >}
-                 * {@link JAXBElement }{@code <}{@link TIpi }{@code >}
                  * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.ICMSUFDest }{@code >}
-                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.ICMS }{@code >}
-                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.COFINS }{@code >}
-                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.COFINSST }{@code >}
-                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.II }{@code >}
-                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.PISST }{@code >}
                  * {@link JAXBElement }{@code <}{@link TTribNFe }{@code >}
+                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.ISSQN }{@code >}
+                 * {@link JAXBElement }{@code <}{@link TIS }{@code >}
+                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.II }{@code >}
+                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.COFINS }{@code >}
+                 * {@link JAXBElement }{@code <}{@link String }{@code >}
+                 * {@link JAXBElement }{@code <}{@link TIpi }{@code >}
+                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.ICMS }{@code >}
+                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.PIS }{@code >}
+                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.PISST }{@code >}
+                 * {@link JAXBElement }{@code <}{@link TNFe.InfNFe.Det.Imposto.COFINSST }{@code >}
                  * 
                  * 
                  */
@@ -29316,6 +29864,14 @@ public class TNFe {
              *             &lt;/restriction>
              *           &lt;/simpleType>
              *         &lt;/element>
+             *         &lt;element name="nDPI" minOccurs="0">
+             *           &lt;simpleType>
+             *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+             *               &lt;whiteSpace value="preserve"/>
+             *               &lt;pattern value="20[0-9]{13}"/>
+             *             &lt;/restriction>
+             *           &lt;/simpleType>
+             *         &lt;/element>
              *         &lt;element name="CFOP">
              *           &lt;simpleType>
              *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
@@ -29383,6 +29939,8 @@ public class TNFe {
              *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
              *               &lt;whiteSpace value="preserve"/>
              *               &lt;enumeration value="1"/>
+             *               &lt;enumeration value="2"/>
+             *               &lt;enumeration value="3"/>
              *             &lt;/restriction>
              *           &lt;/simpleType>
              *         &lt;/element>
@@ -30057,6 +30615,49 @@ public class TNFe {
              *               &lt;/restriction>
              *             &lt;/simpleType>
              *           &lt;/element>
+             *           &lt;element name="identProd">
+             *             &lt;complexType>
+             *               &lt;complexContent>
+             *                 &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+             *                   &lt;sequence>
+             *                     &lt;element name="tpIdentProd" minOccurs="0">
+             *                       &lt;simpleType>
+             *                         &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+             *                           &lt;whiteSpace value="preserve"/>
+             *                           &lt;enumeration value="01"/>
+             *                           &lt;enumeration value="02"/>
+             *                           &lt;enumeration value="03"/>
+             *                           &lt;enumeration value="04"/>
+             *                           &lt;enumeration value="05"/>
+             *                           &lt;enumeration value="90"/>
+             *                           &lt;enumeration value="91"/>
+             *                           &lt;enumeration value="99"/>
+             *                         &lt;/restriction>
+             *                       &lt;/simpleType>
+             *                     &lt;/element>
+             *                     &lt;element name="cIdentProd" minOccurs="0">
+             *                       &lt;simpleType>
+             *                         &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
+             *                           &lt;whiteSpace value="preserve"/>
+             *                           &lt;minLength value="2"/>
+             *                           &lt;maxLength value="50"/>
+             *                         &lt;/restriction>
+             *                       &lt;/simpleType>
+             *                     &lt;/element>
+             *                     &lt;element name="indAutomotor" minOccurs="0">
+             *                       &lt;simpleType>
+             *                         &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+             *                           &lt;whiteSpace value="preserve"/>
+             *                           &lt;enumeration value="0"/>
+             *                           &lt;enumeration value="1"/>
+             *                         &lt;/restriction>
+             *                       &lt;/simpleType>
+             *                     &lt;/element>
+             *                   &lt;/sequence>
+             *                 &lt;/restriction>
+             *               &lt;/complexContent>
+             *             &lt;/complexType>
+             *           &lt;/element>
              *         &lt;/choice>
              *       &lt;/sequence>
              *     &lt;/restriction>
@@ -30081,6 +30682,7 @@ public class TNFe {
                 "gCred",
                 "tpCredPresIBSZFM",
                 "extipi",
+                "ndpi",
                 "cfop",
                 "uCom",
                 "qCom",
@@ -30112,7 +30714,8 @@ public class TNFe {
                 "med",
                 "arma",
                 "comb",
-                "nrecopi"
+                "nrecopi",
+                "identProd"
             })
             public static class Prod {
 
@@ -30137,6 +30740,8 @@ public class TNFe {
                 protected String tpCredPresIBSZFM;
                 @XmlElement(name = "EXTIPI")
                 protected String extipi;
+                @XmlElement(name = "nDPI")
+                protected String ndpi;
                 @XmlElement(name = "CFOP", required = true)
                 protected String cfop;
                 @XmlElement(required = true)
@@ -30182,6 +30787,7 @@ public class TNFe {
                 protected TNFe.InfNFe.Det.Prod.Comb comb;
                 @XmlElement(name = "nRECOPI")
                 protected String nrecopi;
+                protected TNFe.InfNFe.Det.Prod.IdentProd identProd;
 
                 /**
                  * Obtém o valor da propriedade cProd.
@@ -30503,6 +31109,30 @@ public class TNFe {
                  */
                 public void setEXTIPI(String value) {
                     this.extipi = value;
+                }
+
+                /**
+                 * Obtém o valor da propriedade ndpi.
+                 * 
+                 * @return
+                 *     possible object is
+                 *     {@link String }
+                 *     
+                 */
+                public String getNDPI() {
+                    return ndpi;
+                }
+
+                /**
+                 * Define o valor da propriedade ndpi.
+                 * 
+                 * @param value
+                 *     allowed object is
+                 *     {@link String }
+                 *     
+                 */
+                public void setNDPI(String value) {
+                    this.ndpi = value;
                 }
 
                 /**
@@ -31291,6 +31921,30 @@ public class TNFe {
                  */
                 public void setNRECOPI(String value) {
                     this.nrecopi = value;
+                }
+
+                /**
+                 * Obtém o valor da propriedade identProd.
+                 * 
+                 * @return
+                 *     possible object is
+                 *     {@link TNFe.InfNFe.Det.Prod.IdentProd }
+                 *     
+                 */
+                public TNFe.InfNFe.Det.Prod.IdentProd getIdentProd() {
+                    return identProd;
+                }
+
+                /**
+                 * Define o valor da propriedade identProd.
+                 * 
+                 * @param value
+                 *     allowed object is
+                 *     {@link TNFe.InfNFe.Det.Prod.IdentProd }
+                 *     
+                 */
+                public void setIdentProd(TNFe.InfNFe.Det.Prod.IdentProd value) {
+                    this.identProd = value;
                 }
 
 
@@ -33395,6 +34049,144 @@ public class TNFe {
                  *   &lt;complexContent>
                  *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
                  *       &lt;sequence>
+                 *         &lt;element name="tpIdentProd" minOccurs="0">
+                 *           &lt;simpleType>
+                 *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+                 *               &lt;whiteSpace value="preserve"/>
+                 *               &lt;enumeration value="01"/>
+                 *               &lt;enumeration value="02"/>
+                 *               &lt;enumeration value="03"/>
+                 *               &lt;enumeration value="04"/>
+                 *               &lt;enumeration value="05"/>
+                 *               &lt;enumeration value="90"/>
+                 *               &lt;enumeration value="91"/>
+                 *               &lt;enumeration value="99"/>
+                 *             &lt;/restriction>
+                 *           &lt;/simpleType>
+                 *         &lt;/element>
+                 *         &lt;element name="cIdentProd" minOccurs="0">
+                 *           &lt;simpleType>
+                 *             &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
+                 *               &lt;whiteSpace value="preserve"/>
+                 *               &lt;minLength value="2"/>
+                 *               &lt;maxLength value="50"/>
+                 *             &lt;/restriction>
+                 *           &lt;/simpleType>
+                 *         &lt;/element>
+                 *         &lt;element name="indAutomotor" minOccurs="0">
+                 *           &lt;simpleType>
+                 *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
+                 *               &lt;whiteSpace value="preserve"/>
+                 *               &lt;enumeration value="0"/>
+                 *               &lt;enumeration value="1"/>
+                 *             &lt;/restriction>
+                 *           &lt;/simpleType>
+                 *         &lt;/element>
+                 *       &lt;/sequence>
+                 *     &lt;/restriction>
+                 *   &lt;/complexContent>
+                 * &lt;/complexType>
+                 * </pre>
+                 * 
+                 * 
+                 */
+                @XmlAccessorType(XmlAccessType.FIELD)
+                @XmlType(name = "", propOrder = {
+                    "tpIdentProd",
+                    "cIdentProd",
+                    "indAutomotor"
+                })
+                public static class IdentProd {
+
+                    protected String tpIdentProd;
+                    protected String cIdentProd;
+                    protected String indAutomotor;
+
+                    /**
+                     * Obtém o valor da propriedade tpIdentProd.
+                     * 
+                     * @return
+                     *     possible object is
+                     *     {@link String }
+                     *     
+                     */
+                    public String getTpIdentProd() {
+                        return tpIdentProd;
+                    }
+
+                    /**
+                     * Define o valor da propriedade tpIdentProd.
+                     * 
+                     * @param value
+                     *     allowed object is
+                     *     {@link String }
+                     *     
+                     */
+                    public void setTpIdentProd(String value) {
+                        this.tpIdentProd = value;
+                    }
+
+                    /**
+                     * Obtém o valor da propriedade cIdentProd.
+                     * 
+                     * @return
+                     *     possible object is
+                     *     {@link String }
+                     *     
+                     */
+                    public String getCIdentProd() {
+                        return cIdentProd;
+                    }
+
+                    /**
+                     * Define o valor da propriedade cIdentProd.
+                     * 
+                     * @param value
+                     *     allowed object is
+                     *     {@link String }
+                     *     
+                     */
+                    public void setCIdentProd(String value) {
+                        this.cIdentProd = value;
+                    }
+
+                    /**
+                     * Obtém o valor da propriedade indAutomotor.
+                     * 
+                     * @return
+                     *     possible object is
+                     *     {@link String }
+                     *     
+                     */
+                    public String getIndAutomotor() {
+                        return indAutomotor;
+                    }
+
+                    /**
+                     * Define o valor da propriedade indAutomotor.
+                     * 
+                     * @param value
+                     *     allowed object is
+                     *     {@link String }
+                     *     
+                     */
+                    public void setIndAutomotor(String value) {
+                        this.indAutomotor = value;
+                    }
+
+                }
+
+
+                /**
+                 * <p>Classe Java de anonymous complex type.
+                 * 
+                 * <p>O seguinte fragmento do esquema especifica o conteúdo esperado contido dentro desta classe.
+                 * 
+                 * <pre>
+                 * &lt;complexType>
+                 *   &lt;complexContent>
+                 *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+                 *       &lt;sequence>
                  *         &lt;element name="xEmb">
                  *           &lt;simpleType>
                  *             &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
@@ -34876,6 +35668,18 @@ public class TNFe {
          *             &lt;/restriction>
          *           &lt;/simpleType>
          *         &lt;/element>
+         *         &lt;element name="gIdentificacaoAdicional" type="{http://www.portalfiscal.inf.br/nfe}TIdentificacaoAdicional" minOccurs="0"/>
+         *         &lt;element name="gContranotaPR" minOccurs="0">
+         *           &lt;complexType>
+         *             &lt;complexContent>
+         *               &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+         *                 &lt;sequence>
+         *                   &lt;element name="cIndOpCN" type="{http://www.portalfiscal.inf.br/nfe}TcIndOpCN"/>
+         *                 &lt;/sequence>
+         *               &lt;/restriction>
+         *             &lt;/complexContent>
+         *           &lt;/complexType>
+         *         &lt;/element>
          *       &lt;/sequence>
          *     &lt;/restriction>
          *   &lt;/complexContent>
@@ -34897,7 +35701,9 @@ public class TNFe {
             "cnae",
             "crt",
             "tpRegimeIBSCBS",
-            "isufEmit"
+            "isufEmit",
+            "gIdentificacaoAdicional",
+            "gContranotaPR"
         })
         public static class Emit {
 
@@ -34923,6 +35729,8 @@ public class TNFe {
             protected String tpRegimeIBSCBS;
             @XmlElement(name = "ISUFEmit")
             protected String isufEmit;
+            protected TIdentificacaoAdicional gIdentificacaoAdicional;
+            protected TNFe.InfNFe.Emit.GContranotaPR gContranotaPR;
 
             /**
              * Obtém o valor da propriedade cnpj.
@@ -35210,6 +36018,109 @@ public class TNFe {
              */
             public void setISUFEmit(String value) {
                 this.isufEmit = value;
+            }
+
+            /**
+             * Obtém o valor da propriedade gIdentificacaoAdicional.
+             * 
+             * @return
+             *     possible object is
+             *     {@link TIdentificacaoAdicional }
+             *     
+             */
+            public TIdentificacaoAdicional getGIdentificacaoAdicional() {
+                return gIdentificacaoAdicional;
+            }
+
+            /**
+             * Define o valor da propriedade gIdentificacaoAdicional.
+             * 
+             * @param value
+             *     allowed object is
+             *     {@link TIdentificacaoAdicional }
+             *     
+             */
+            public void setGIdentificacaoAdicional(TIdentificacaoAdicional value) {
+                this.gIdentificacaoAdicional = value;
+            }
+
+            /**
+             * Obtém o valor da propriedade gContranotaPR.
+             * 
+             * @return
+             *     possible object is
+             *     {@link TNFe.InfNFe.Emit.GContranotaPR }
+             *     
+             */
+            public TNFe.InfNFe.Emit.GContranotaPR getGContranotaPR() {
+                return gContranotaPR;
+            }
+
+            /**
+             * Define o valor da propriedade gContranotaPR.
+             * 
+             * @param value
+             *     allowed object is
+             *     {@link TNFe.InfNFe.Emit.GContranotaPR }
+             *     
+             */
+            public void setGContranotaPR(TNFe.InfNFe.Emit.GContranotaPR value) {
+                this.gContranotaPR = value;
+            }
+
+
+            /**
+             * <p>Classe Java de anonymous complex type.
+             * 
+             * <p>O seguinte fragmento do esquema especifica o conteúdo esperado contido dentro desta classe.
+             * 
+             * <pre>
+             * &lt;complexType>
+             *   &lt;complexContent>
+             *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
+             *       &lt;sequence>
+             *         &lt;element name="cIndOpCN" type="{http://www.portalfiscal.inf.br/nfe}TcIndOpCN"/>
+             *       &lt;/sequence>
+             *     &lt;/restriction>
+             *   &lt;/complexContent>
+             * &lt;/complexType>
+             * </pre>
+             * 
+             * 
+             */
+            @XmlAccessorType(XmlAccessType.FIELD)
+            @XmlType(name = "", propOrder = {
+                "cIndOpCN"
+            })
+            public static class GContranotaPR {
+
+                @XmlElement(required = true)
+                protected String cIndOpCN;
+
+                /**
+                 * Obtém o valor da propriedade cIndOpCN.
+                 * 
+                 * @return
+                 *     possible object is
+                 *     {@link String }
+                 *     
+                 */
+                public String getCIndOpCN() {
+                    return cIndOpCN;
+                }
+
+                /**
+                 * Define o valor da propriedade cIndOpCN.
+                 * 
+                 * @param value
+                 *     allowed object is
+                 *     {@link String }
+                 *     
+                 */
+                public void setCIndOpCN(String value) {
+                    this.cIndOpCN = value;
+                }
+
             }
 
         }

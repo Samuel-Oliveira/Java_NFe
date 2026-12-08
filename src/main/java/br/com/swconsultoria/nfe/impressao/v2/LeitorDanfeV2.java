@@ -16,6 +16,8 @@ import java.util.Map;
  *     <li>item: CST (CST ou CSOSN do ICMS), cstIBSCBS (IBSCBS/CST), vBCICMS, vBCIPI, vBCIBSCBS</li>
  *     <li>item: pIBSUF, pIBSMun e pCBS já trazem a alíquota efetiva (gRed/pAliqEfet) quando informada,
  *     conforme regra da NT 2026.010 item 4.3; a alíquota vigente fica em pIBSUFVigente, pIBSMunVigente e pCBSVigente</li>
+ *     <li>total/vNFTot (W60) fica fora dos Maps, em {@link DanfeV2DTO#getVNFTot()}; o "VALOR TOTAL DA NOTA" do
+ *     template padrão é {@link DanfeV2DTO#getValorTotalNota()}, que prefere o vNFTot ao vNF (NT 2026.010 v1.10 item 4.11)</li>
  * </ul>
  * O grupo imposto/IBSCBS do item é uma escolha entre gIBSCBS, gIBSCBSMono, gTransfCred e gAjusteCompet
  * (TTribNFe do schema). As chaves do item são as mesmas para os quatro casos, para o template não precisar
@@ -95,6 +97,8 @@ public final class LeitorDanfeV2 {
                 "vIBSMonoRet", IBSCBS_TOT + "gMono/vIBSMonoRet",
                 "vCBSMonoRet", IBSCBS_TOT + "gMono/vCBSMonoRet");
         copia(xml, infNFe, danfe.getIsTot(), "total/ISTot/", "vIS");
+        String vNFTot = xml.valor(infNFe, "total/vNFTot");
+        danfe.setVNFTot(vNFTot == null || vNFTot.trim().isEmpty() ? null : vNFTot);
         copia(xml, infNFe, danfe.getIssqnTot(), "total/ISSQNtot/", "vServ", "vBC", "vISS");
 
         copia(xml, infNFe, danfe.getTransp(), "transp/", "modFrete");

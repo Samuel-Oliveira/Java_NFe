@@ -9,6 +9,8 @@ import com.google.zxing.oned.Code128Reader;
 import com.openhtmltopdf.util.XRLog;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -88,6 +90,43 @@ class ImpressaoNfceECceTest {
             assertEquals(80f, folha.getWidth() / PONTOS_POR_MM, 0.5f);
             assertTrue(folha.getHeight() / PONTOS_POR_MM < 300, "altura do cupom, não a máxima");
         }
+    }
+
+    @Test
+    void textoDaBobinaFicaDentroDaFaixaQueAImpressoraImprime() throws IOException {
+        // Reclamação de cliente: a térmica de 80 mm só imprime os 72 mm do meio (4 mm mortos de cada lado), e com a
+        // margem de 3 mm a primeira letra de cada linha saía cortada. Com 5 mm sobra 1 mm de folga de cada lado.
+        float[] limites = limitesHorizontaisDoTextoMm(
+                ImpressaoDanfeV2Util.impressaoPdfByte(ImpressaoDanfeV2Util.impressaoPadraoNFCe(nfce)));
+        assertTrue(limites[0] >= 4.9f, "texto começa a " + limites[0] + " mm da borda esquerda");
+        assertTrue(limites[1] <= 80 - 4.9f, "texto termina a " + (80 - limites[1]) + " mm da borda direita");
+
+        // 58 mm: a térmica imprime 48 mm (5 mm mortos de cada lado)
+        ImpressaoDanfeV2DTO estreita = ImpressaoDanfeV2Util.impressaoPadraoNFCe(nfce);
+        estreita.setLarguraPapelMm(58);
+        limites = limitesHorizontaisDoTextoMm(ImpressaoDanfeV2Util.impressaoPdfByte(estreita));
+        assertTrue(limites[0] >= 4.9f, "58 mm: texto começa a " + limites[0] + " mm da borda esquerda");
+        assertTrue(limites[1] <= 58 - 4.9f, "58 mm: texto termina a " + (58 - limites[1]) + " mm da borda direita");
+    }
+
+    /** Menor x e maior x (fim do glifo) do texto da primeira folha, em mm a partir da borda esquerda. */
+    private static float[] limitesHorizontaisDoTextoMm(byte[] pdf) throws IOException {
+        float[] limites = {Float.MAX_VALUE, 0};
+        try (PDDocument documento = PDDocument.load(pdf)) {
+            PDFTextStripper stripper = new PDFTextStripper() {
+                @Override
+                protected void processTextPosition(TextPosition texto) {
+                    if (texto.getUnicode().trim().isEmpty()) {
+                        return;
+                    }
+                    limites[0] = Math.min(limites[0], texto.getXDirAdj() / PONTOS_POR_MM);
+                    limites[1] = Math.max(limites[1], (texto.getXDirAdj() + texto.getWidthDirAdj()) / PONTOS_POR_MM);
+                }
+            };
+            stripper.setEndPage(1);
+            stripper.getText(documento);
+        }
+        return limites;
     }
 
     @Test
