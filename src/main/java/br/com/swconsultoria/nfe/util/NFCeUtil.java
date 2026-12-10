@@ -2,7 +2,11 @@ package br.com.swconsultoria.nfe.util;
 
 import br.com.swconsultoria.certificado.Certificado;
 import br.com.swconsultoria.certificado.CertificadoService;
+import br.com.swconsultoria.nfe.dom.ConfiguracoesNfe;
+import br.com.swconsultoria.nfe.dom.enuns.DocumentoEnum;
+import br.com.swconsultoria.nfe.dom.enuns.ServicosEnum;
 import br.com.swconsultoria.nfe.exception.NfeException;
+import br.com.swconsultoria.nfe.schemas.TNFe;
 
 import java.nio.charset.StandardCharsets;
 import java.security.*;
@@ -13,6 +17,80 @@ import java.util.Optional;
  * @author Samuel Oliveira
  */
 public class NFCeUtil {
+
+    /** ide/tpImp da NF-e com DANFE Simplificado Tipo 2 (Ajuste SINIEF 13/2026, NT 2026.002). */
+    private static final String TP_IMP_DANFE_SIMPLIFICADO_TIPO_2 = "6";
+
+    /** ide/tpEmis da contingência off-line (NFC-e e NF-e com DANFE Simplificado Tipo 2). */
+    private static final String TP_EMIS_CONTINGENCIA_OFFLINE = "9";
+
+    /**
+     * Monta o grupo infNFeSupl (ZX01) com o QR Code v3 e a URL de consulta pela chave (urlChave), para a NFC-e
+     * (modelo 65) e para a NF-e com DANFE Simplificado Tipo 2 (modelo 55, tpImp=6). A NF-e Tipo 2 usa as mesmas URLs
+     * da NFC-e da UF (NT 2026.002, ZX02-20, observação 3) e o QR Code versão 3 (ZX02-220); sem o grupo a SEFAZ
+     * rejeita com 394.
+     * <p>
+     * Os dados vêm do próprio XML: chave (Id), tpAmb, dhEmi, vNF e o destinatário. Com tpEmis=9 (contingência
+     * off-line) sai o QR Code de contingência, assinado com o certificado de {@code config}; nos demais casos, o
+     * QR Code on-line. As URLs seguem a UF e o ambiente de {@code config}.
+     * <p>
+     * Chame com o infNFe já preenchido, antes ou depois de {@code Nfe.montaNfe}: o infNFeSupl fica fora da
+     * assinatura do infNFe.
+     * <pre>
+     * nfe.setInfNFeSupl(NFCeUtil.montaInfNFeSupl(config, nfe));
+     * </pre>
+     *
+     * @param config configurações da emissão (UF, ambiente e, na contingência off-line, o certificado).
+     * @param nfe    NFC-e, ou NF-e com tpImp=6.
+     * @return o grupo infNFeSupl preenchido.
+     * @throws NfeException se for NF-e com tpImp diferente de 6, se faltar a URL da UF no WebServicesNfe.ini ou se a
+     *                      assinatura do QR Code de contingência falhar.
+     */
+    public static TNFe.InfNFeSupl montaInfNFeSupl(ConfiguracoesNfe config, TNFe nfe) throws NfeException {
+        TNFe.InfNFe infNFe = nfe.getInfNFe();
+        TNFe.InfNFe.Ide ide = infNFe.getIde();
+        DocumentoEnum documento;
+        try {
+            documento = DocumentoEnum.getByModelo(ide.getMod());
+        } catch (IllegalArgumentException e) {
+            throw new NfeException("Modelo de documento inválido para o QR Code: " + ide.getMod());
+        }
+        if (documento == DocumentoEnum.NFE && !TP_IMP_DANFE_SIMPLIFICADO_TIPO_2.equals(ide.getTpImp())) {
+            throw new NfeException("O QR Code (infNFeSupl) da NF-e só existe com DANFE Simplificado Tipo 2 (tpImp=6). "
+                                   + "tpImp informado: " + ide.getTpImp());
+        }
+
+        String chave = infNFe.getId().substring(3);
+        String urlQrCode = WebServiceUtil.getUrl(config, documento, ServicosEnum.URL_QRCODE);
+        String qrCode;
+        if (TP_EMIS_CONTINGENCIA_OFFLINE.equals(ide.getTpEmis())) {
+            TNFe.InfNFe.Dest dest = infNFe.getDest();
+            String tpDestinatario = null;
+            String identDest = null;
+            if (dest != null) {
+                if (ObjetoUtil.verifica(dest.getCNPJ()).isPresent()) {
+                    tpDestinatario = "1";
+                    identDest = dest.getCNPJ();
+                } else if (ObjetoUtil.verifica(dest.getCPF()).isPresent()) {
+                    tpDestinatario = "2";
+                    identDest = dest.getCPF();
+                } else if (ObjetoUtil.verifica(dest.getIdEstrangeiro()).isPresent()) {
+                    tpDestinatario = "3";
+                    identDest = dest.getIdEstrangeiro();
+                }
+            }
+            qrCode = getCodeQRCodeContingenciaV3(chave, ide.getTpAmb(), ide.getDhEmi(),
+                    infNFe.getTotal().getICMSTot().getVNF(), tpDestinatario, identDest, urlQrCode,
+                    config.getCertificado());
+        } else {
+            qrCode = getCodeQRCodeV3(chave, ide.getTpAmb(), urlQrCode);
+        }
+
+        TNFe.InfNFeSupl infNFeSupl = new TNFe.InfNFeSupl();
+        infNFeSupl.setQrCode(qrCode);
+        infNFeSupl.setUrlChave(WebServiceUtil.getUrl(config, documento, ServicosEnum.URL_CONSULTANFCE));
+        return infNFeSupl;
+    }
 
     /**
      * Funcao Responsavel por Devolver o QrCode já no padrão da Nota.

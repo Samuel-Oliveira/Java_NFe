@@ -5,14 +5,12 @@ import br.com.swconsultoria.nfe.dom.ConfiguracoesNfe;
 import br.com.swconsultoria.nfe.dom.enuns.AmbienteEnum;
 import br.com.swconsultoria.nfe.dom.enuns.DocumentoEnum;
 import br.com.swconsultoria.nfe.dom.enuns.EstadosEnum;
-import br.com.swconsultoria.nfe.dom.enuns.ServicosEnum;
 import br.com.swconsultoria.nfe.schemas.TEnviNFe;
 import br.com.swconsultoria.nfe.schemas.TNFe;
 import br.com.swconsultoria.nfe.schemas.TProtNFe;
 import br.com.swconsultoria.nfe.schemas.TRetEnviNFe;
 import br.com.swconsultoria.nfe.util.ChaveUtil;
 import br.com.swconsultoria.nfe.util.NFCeUtil;
-import br.com.swconsultoria.nfe.util.WebServiceUtil;
 import br.com.swconsultoria.nfe.util.XmlNfeUtil;
 
 import javax.xml.bind.JAXBElement;
@@ -128,17 +126,11 @@ public class EnvioNfeDanfeSimplificadoTipo2Teste {
             System.out.println("# Schema local: OK");
 
             if (tipo2() && !"tipo2semqr".equals(CENARIO)) {
-                // NF-e com DANFE Simplificado Tipo 2 usa a URL de QR Code da NFC-e (ZX02-20, observacao 3)
-                String urlQr = WebServiceUtil.getUrl(config, DocumentoEnum.NFCE, ServicosEnum.URL_QRCODE);
-                String qrCode = offline()
-                        ? NFCeUtil.getCodeQRCodeContingenciaV3(chave, ambiente.getCodigo(), dhEmi, vNF(),
-                        destinatario() ? "1" : null, destinatario() ? CNPJ_DEST : null, urlQr, config.getCertificado())
-                        : NFCeUtil.getCodeQRCodeV3(chave, ambiente.getCodigo(), urlQr);
-                TNFe.InfNFeSupl supl = new TNFe.InfNFeSupl();
-                supl.setQrCode(qrCode);
-                supl.setUrlChave(WebServiceUtil.getUrl(config, DocumentoEnum.NFCE, ServicosEnum.URL_CONSULTANFCE));
-                enviNFe.getNFe().get(0).setInfNFeSupl(supl);
-                System.out.println("# QR Code  : " + qrCode);
+                // QR Code v3 (on-line, ou de contingencia com tpEmis=9) e urlChave, com as URLs da NFC-e da UF
+                // (NT 2026.002, ZX02-20, observacao 3), tirados do proprio XML
+                TNFe nfe = enviNFe.getNFe().get(0);
+                nfe.setInfNFeSupl(NFCeUtil.montaInfNFeSupl(config, nfe));
+                System.out.println("# QR Code  : " + nfe.getInfNFeSupl().getQrCode());
             }
 
             TRetEnviNFe retorno = Nfe.enviarNfe(config, enviNFe, DocumentoEnum.NFE);

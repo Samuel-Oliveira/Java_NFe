@@ -8,6 +8,7 @@ import br.com.swconsultoria.nfe.dom.enuns.ServicosEnum;
 import br.com.swconsultoria.nfe.exception.NfeException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -28,9 +29,9 @@ class WebServiceUtilTest {
                         Stream.of(ServicosEnum.values())
                                 .filter(servico ->
                                         servico != ServicosEnum.CONSULTA_CADASTRO &&
+                                        // a URL de consulta de algumas UFs vem sem o "http" no WebServicesNfe.ini
                                         servico != ServicosEnum.URL_CONSULTANFCE &&
-                                        servico != ServicosEnum.PROC &&
-                                        servico != ServicosEnum.URL_QRCODE)
+                                        servico != ServicosEnum.PROC)
                                 .flatMap(servico ->
                                         Stream.of(AmbienteEnum.values())
                                                 .map(ambiente -> new Object[]{estado, servico, ambiente})));
@@ -131,6 +132,54 @@ class WebServiceUtilTest {
                         estado + " " + ambiente + (svc ? " SVC" : ""));
             }
         }
+    }
+
+    @ParameterizedTest
+    @EnumSource(EstadosEnum.class)
+    void qrCodeDaNfeUsaAsUrlsDaNfceDaUf(EstadosEnum estado) throws NfeException {
+        // NT 2026.002, ZX02-20 obs. 3: a NF-e com DANFE Simplificado Tipo 2 usa a URL de QR Code e de consulta da NFC-e,
+        // inclusive com a NF-e em contingencia SVC (que nao vale para o QR Code)
+        for (AmbienteEnum ambiente : AmbienteEnum.values()) {
+            for (boolean svc : new boolean[]{false, true}) {
+                ConfiguracoesNfe config = new ConfiguracoesNfe();
+                config.setEstado(estado);
+                config.setAmbiente(ambiente);
+                config.setContigenciaSVC(svc);
+                String cenario = estado + " " + ambiente + (svc ? " SVC" : "");
+                for (ServicosEnum servico : new ServicosEnum[]{ServicosEnum.URL_QRCODE, ServicosEnum.URL_CONSULTANFCE}) {
+                    assertEquals(WebServiceUtil.getUrl(config, DocumentoEnum.NFCE, servico),
+                            WebServiceUtil.getUrl(config, DocumentoEnum.NFE, servico), cenario + " " + servico);
+                }
+            }
+        }
+    }
+
+    private static Stream<Arguments> urlsQrCodeNfe() {
+        return Stream.of(
+                Arguments.of(EstadosEnum.MG, AmbienteEnum.PRODUCAO,
+                        "https://portalsped.fazenda.mg.gov.br/portalnfce/sistema/qrcode.xhtml",
+                        "https://portalsped.fazenda.mg.gov.br/portalnfce"),
+                Arguments.of(EstadosEnum.MG, AmbienteEnum.HOMOLOGACAO,
+                        "https://portalsped.fazenda.mg.gov.br/portalnfce/sistema/qrcode.xhtml",
+                        "https://hportalsped.fazenda.mg.gov.br/portalnfce"),
+                Arguments.of(EstadosEnum.GO, AmbienteEnum.PRODUCAO,
+                        "https://nfeweb.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe",
+                        "http://www.sefaz.go.gov.br/nfce/consulta"),
+                Arguments.of(EstadosEnum.GO, AmbienteEnum.HOMOLOGACAO,
+                        "https://nfewebhomolog.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe",
+                        "http://www.sefaz.go.gov.br/nfce/consulta"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("urlsQrCodeNfe")
+    void urlsDoQrCodeDaNfeDanfeSimplificadoTipo2(EstadosEnum estado, AmbienteEnum ambiente, String urlQrCode,
+                                                 String urlConsulta) throws NfeException {
+        ConfiguracoesNfe config = new ConfiguracoesNfe();
+        config.setEstado(estado);
+        config.setAmbiente(ambiente);
+
+        assertEquals(urlQrCode, WebServiceUtil.getUrl(config, DocumentoEnum.NFE, ServicosEnum.URL_QRCODE));
+        assertEquals(urlConsulta, WebServiceUtil.getUrl(config, DocumentoEnum.NFE, ServicosEnum.URL_CONSULTANFCE));
     }
 
     @Test
