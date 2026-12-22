@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.awt.geom.Rectangle2D;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.regex.Matcher;
@@ -276,6 +277,49 @@ class ImpressaoDanfeV2UtilTest {
         String htmlLongo = ImpressaoDanfeV2Util.gerarHtml(ImpressaoDanfeV2Util.impressaoPadraoNFe(comDezCasas));
 
         assertTrue(htmlLongo.contains("num-longo\">1.234,1234567891<"), "valor longo em fonte menor para não cortar o início");
+    }
+
+    @Test
+    void unidadeTributavelDiferenteDaComercialSaiNoItem() throws IOException {
+        // Exportação: vende em UN e a unidade tributável é a estatística do NCM (KG)
+        String exportacao = xmlSemRtc
+                .replaceFirst("<qCom>[^<]*</qCom>", "<qCom>1000.0000</qCom>")
+                .replaceFirst("<vUnCom>[^<]*</vUnCom>", "<vUnCom>12.5000000000</vUnCom>")
+                .replaceFirst("<uTrib>[^<]*</uTrib>", "<uTrib>KG</uTrib>")
+                .replaceFirst("<qTrib>[^<]*</qTrib>", "<qTrib>870.0000</qTrib>")
+                .replaceFirst("<vUnTrib>[^<]*</vUnTrib>", "<vUnTrib>14.3678160920</vUnTrib>");
+
+        String html = ImpressaoDanfeV2Util.gerarHtml(ImpressaoDanfeV2Util.impressaoPadraoNFe(exportacao));
+        assertTrue(html.contains(">1.000,00<") && html.contains(">[UN]<") && html.contains(">12,50<"), "comercial");
+        assertTrue(html.contains(">870,00<") && html.contains(">[KG TRIB.]<") && html.contains(">14,367816092<"), "tributável");
+
+        for (OrientacaoDanfeEnum orientacao : new OrientacaoDanfeEnum[]{OrientacaoDanfeEnum.RETRATO, OrientacaoDanfeEnum.PAISAGEM}) {
+            ImpressaoDanfeV2DTO impressao = ImpressaoDanfeV2Util.impressaoPadraoNFe(exportacao);
+            impressao.setOrientacao(orientacao);
+            String texto = textoDaFolha(ImpressaoDanfeV2Util.impressaoPdfByte(impressao), 0);
+            assertTrue(texto.contains("870,00") && texto.contains("14,367816092"), orientacao + " sem cortar o valor");
+        }
+    }
+
+    @Test
+    void unidadeTributavelIgualAComercialNaoSeRepete() {
+        for (String nota : new String[]{xml, xmlMono, xmlSemRtc, xml50Itens}) {
+            assertFalse(ImpressaoDanfeV2Util.gerarHtml(ImpressaoDanfeV2Util.impressaoPadraoNFe(nota)).contains("TRIB.]"));
+        }
+
+        FormatadorDanfeV2 fmt = new FormatadorDanfeV2();
+        assertFalse(fmt.unidadeTributavelDiferente(null));
+        Map<String, String> item = new HashMap<>();
+        item.put("uCom", "UN");
+        item.put("qCom", "10.0000");
+        item.put("vUnCom", "2.5000000000");
+        assertFalse(fmt.unidadeTributavelDiferente(item), "sem as tags tributáveis");
+        item.put("uTrib", "un");
+        item.put("qTrib", "10");
+        item.put("vUnTrib", "2.50");
+        assertFalse(fmt.unidadeTributavelDiferente(item), "caixa da unidade e zeros à direita não contam como diferença");
+        item.put("vUnTrib", "2.51");
+        assertTrue(fmt.unidadeTributavelDiferente(item), "mesma unidade com valor unitário diferente");
     }
 
     @Test

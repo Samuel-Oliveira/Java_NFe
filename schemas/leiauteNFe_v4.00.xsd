@@ -2235,7 +2235,7 @@ ambiente.</xs:documentation>
 																		</xs:restriction>
 																	</xs:simpleType>
 																</xs:element>
-																<xs:element name="cIdentProd" minOccurs="0">
+																<xs:element name="cIdentProd" minOccurs="0" maxOccurs="500">
 																	<xs:annotation>
 																		<xs:documentation>Código de Identificação do Produto</xs:documentation>
 																	</xs:annotation>
