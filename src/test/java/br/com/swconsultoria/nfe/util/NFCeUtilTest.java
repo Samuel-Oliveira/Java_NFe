@@ -158,7 +158,8 @@ class NFCeUtilTest {
 
         String qrEstrangeiro = NFCeUtil.montaInfNFeSupl(config, nfe(CHAVE_NFE_MG, "55", "6", "9", "1", "EST"))
                 .getQrCode();
-        assertTrue(qrEstrangeiro.contains("?p=" + CHAVE_NFE_MG + "|3|1|14|100.00|3|AB123456|"), qrEstrangeiro);
+        // estrangeiro: tp_idDest=3 e idDest vazio (NT 2026.003, tabela 2)
+        assertTrue(qrEstrangeiro.contains("?p=" + CHAVE_NFE_MG + "|3|1|14|100.00|3||"), qrEstrangeiro);
 
         // NFC-e off-line sem destinatario: tp_idDest e idDest vazios
         String chaveNfce = CHAVE_NFE_MG.substring(0, 20) + "65" + CHAVE_NFE_MG.substring(22);

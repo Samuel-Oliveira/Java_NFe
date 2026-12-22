@@ -75,8 +75,9 @@ public class NFCeUtil {
                     tpDestinatario = "2";
                     identDest = dest.getCPF();
                 } else if (ObjetoUtil.verifica(dest.getIdEstrangeiro()).isPresent()) {
+                    // Estrangeiro: a identificação sai vazia, só com o separador (NT 2026.003, tabela 2). O Schema
+                    // só aceita CNPJ ou CPF nesse parâmetro.
                     tpDestinatario = "3";
-                    identDest = dest.getIdEstrangeiro();
                 }
             }
             qrCode = getCodeQRCodeContingenciaV3(chave, ide.getTpAmb(), ide.getDhEmi(),
