@@ -26,6 +26,22 @@ da primeira secao.
 - Valor unitario com mais de 10 caracteres passa a sair de fato em fonte menor: a regra de CSS
   existia, mas perdia para a da celula.
 
+### Assinatura: certificado trocado entre empresas
+
+- Em assinaturas simultaneas com certificados diferentes, o XML de uma empresa podia sair assinado
+  com a chave ou o certificado de outra (rejeicoes 213 e 297). O `Assinar` guardava os dois em campos
+  estaticos; agora sao locais a cada chamada. A API publica e o XML nao mudam (issue 380, PR 381).
+- A conexao com a SEFAZ e outro ponto: quem emite para mais de uma empresa no mesmo processo precisa
+  do modo multithreading do `Certificado`, porque sem ele o certificado do SSL vale para o processo.
+
+### NF-e com DANFE Simplificado Tipo 2: QR Code
+
+- `NFCeUtil.montaInfNFeSupl(config, nfe)` (novo) monta o `infNFeSupl` da NFC-e e da NF-e com `tpImp=6`
+  a partir do proprio XML: QR Code v3 on-line ou, com `tpEmis=9`, o off-line assinado (PR 379).
+- `WebServiceUtil.getUrl` com `DocumentoEnum.NFE` passa a devolver `URL_QRCODE` e `URL_CONSULTANFCE`,
+  com as URLs da NFC-e da UF (NT 2026.002, ZX02-20). Antes lancava `NfeException`.
+- No QR Code off-line, destinatario estrangeiro sai com tipo 3 e identificacao vazia (NT 2026.003).
+
 Versao **4.3.3**. Quebra a compilacao em dois pontos que vem do Schema: ver a QUEBRA DE COMPILACAO
 da primeira secao.
 
