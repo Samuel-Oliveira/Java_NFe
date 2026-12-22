@@ -136,7 +136,8 @@ public final class LeitorDanfeV2 {
     private static Map<String, String> item(XmlDanfeV2 xml, Node det) {
         Map<String, String> item = new LinkedHashMap<>();
         coloca(item, "nItem", ((Element) det).getAttribute("nItem"));
-        copia(xml, det, item, "prod/", "cProd", "cEAN", "xProd", "NCM", "CEST", "CFOP", "uCom", "qCom", "vUnCom", "vProd");
+        copia(xml, det, item, "prod/", "cProd", "cEAN", "xProd", "NCM", "CEST", "CFOP", "uCom", "qCom", "vUnCom", "vProd",
+                "uTrib", "qTrib", "vUnTrib");
         copia(xml, det, item, "", "infAdProd");
 
         // Nas uniões de XPath ("a | b") vale o primeiro nó na ordem do documento; os grupos são mutuamente exclusivos

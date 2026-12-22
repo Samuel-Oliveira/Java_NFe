@@ -315,7 +315,7 @@ Cada grupo é um `Map<String,String>` cuja **chave é o nome da tag no XML** e o
 | `itens` | `det` | lista de Maps (abaixo) |
 
 **Chaves de cada item:**
-- nItem, cProd, cEAN, xProd, NCM, CEST, CFOP, uCom, qCom, vUnCom, vProd, infAdProd, orig.
+- nItem, cProd, cEAN, xProd, NCM, CEST, CFOP, uCom, qCom, vUnCom, vProd, uTrib, qTrib, vUnTrib, infAdProd, orig.
 - **CST** (CST ou CSOSN do ICMS).
 - **vBCICMS**, pICMS, vICMS.
 - **vBCIPI**, pIPI, vIPI.
@@ -368,6 +368,7 @@ Métodos de decisão (usados pelo template para exibir ou ocultar blocos):
   10. Produtos.
   11. Dados adicionais com QR Code.
 - **Itens:** colunas Descrição (com `[NCM] [cClassTrib]`), CST/CFOP (com o CST do IBS/CBS numa segunda linha), QTD/UN, VLR UNIT, VLR TOTAL, **Bases de cálculo** (ICMS, IBS/CBS, IS, IPI), **Alíquotas** (ICMS/CBS, IBS UF/IPI, IBS MUN/IS) e **Valor dos tributos**. Num item monofásico ad rem a linha de base vira "IBS/CBS QTD" (quantidade), as alíquotas saem em R$ por unidade e o valor do IBS sai numa linha única "IBS", sem abertura UF/Município; o mesmo vale para o valor de transferência de crédito e de ajuste de competência. Retenção, retido anteriormente, diferença de biocombustível e competência do ajuste saem numa linha complementar sob a descrição (`fmt.complementoIbsCbs`).
+- **Unidade tributável:** quando `uTrib` é diferente de `uCom`, ou `vUnTrib` de `vUnCom` (`fmt.unidadeTributavelDiferente`), as colunas QTD/UN e VLR UNIT imprimem também `qTrib`, `[uTrib TRIB.]` e `vUnTrib`, abaixo dos valores comerciais. É o caso da exportação, em que a unidade tributável é a estatística do NCM. Com as duas iguais, o item sai como antes. Vale para o DANFE A4; a bobina (NFC-e e Simplificado Tipo 2) imprime só a comercial.
 - **Valor total da nota** (NT 2026.010 v1.10, item 4.11): o campo "VALOR TOTAL DA NOTA" imprime o `vNFTot` quando ele vem no XML e, sem ele, o `vNF` (`danfe.valorTotalNota`). A regra transitória dos itens 4.8 a 4.10 (valores "comerciais" de unitário, total do item, frete, seguro, desconto e outras despesas, com IBS/CBS/IS, que podem divergir do XML) não tem campo no XML: o template padrão imprime `vUnCom`, `vProd`, `vFrete`, `vSeg`, `vDesc` e `vOutro`. Para imprimir outro valor, use template próprio; a NT sugere explicar a diferença no `infAdFisco`.
 - **Dados adicionais encostados no rodapé da última folha**, como no DANFE Jasper: quando os itens não enchem a folha, o espaço que sobra fica em branco entre a tabela de itens e o bloco. Numa nota de várias folhas o bloco fica no pé da última (no Jasper ele fica sempre no pé da folha 1). O PDF é diagramado duas vezes para isso (ver 5.2, regra 10).
 - **Retrato** (`tpImp=1`): canhoto horizontal no topo.
@@ -486,7 +487,7 @@ O DANFE NFC-e sai pelo mesmo template de bobina do Simplificado Tipo 2, porque a
 
 Use o XML fictício de exemplo da biblioteca (`src/test/resources/DanfeV2Rtc.xml` neste repositório). Ele traz IBSCBS com e sem `gRed`, IS, quatro duplicatas, transporte, QR Code e é de homologação. Para a quebra de página use o `DanfeV2Rtc50Itens.xml`, que fica na mesma pasta: 50 itens que alternam entre três combinações (ICMS00 com IPI, ICMS60 com IS e `gRed`, e ICMS00 sem IPI), alguns com descrição longa e `infAdProd`, com totais que fecham. Teste também com XMLs reais do sistema.
 
-Na biblioteca, `ImpressaoDanfeV2UtilTest` (JUnit, roda no `mvn test`) cobre os cenários 1, 1a, 2, 3, 4, 4a, 5, 6, 8 e 9 abaixo, `ImpressaoNfceECceTest` o 16; os exemplos `TesteImpressaoDanfeV2` e `TesteImpressaoDanfeV2QuebraPagina` (em `src/test/java/.../nfe/impressao`) geram os PDFs em `d:/teste` para conferência visual.
+Na biblioteca, `ImpressaoDanfeV2UtilTest` (JUnit, roda no `mvn test`) cobre os cenários 1, 1a, 2, 3, 4, 4a, 4b, 5, 6, 8 e 9 abaixo, `ImpressaoNfceECceTest` o 16; os exemplos `TesteImpressaoDanfeV2` e `TesteImpressaoDanfeV2QuebraPagina` (em `src/test/java/.../nfe/impressao`) geram os PDFs em `d:/teste` para conferência visual.
 
 | # | Cenário | Esperado |
 |---|---|---|
@@ -496,6 +497,7 @@ Na biblioteca, `ImpressaoDanfeV2UtilTest` (JUnit, roda no `mvn test`) cobre os c
 | 3 | `setOrientacao(PAISAGEM)` | 1 folha paisagem com o canhoto vertical à direita |
 | 4 | `DanfeV2Rtc50Itens.xml` | Várias folhas (com o CSS atual: 3 em retrato, itens 1–11, 12–34, 35–50 + dados adicionais; 4 em paisagem, 1–5, 6–21, 22–37, 38–50 + dados adicionais; a contagem muda com ajustes de CSS e não é critério). Cada folha repete o quadro do emitente e o cabeçalho dos itens; "FOLHA n/total" correto; nenhum item cortado entre folhas; o bloco de dados adicionais nunca é dividido (pode ir inteiro para uma folha nova) |
 | 4a | `DanfeV2Mono.xml` (combustíveis) | Item 1 ad rem: base "IBS/CBS QTD 1.000,00", alíquotas IBS 0,0500 e CBS 0,2000, valores IBS 50,00 e CBS 200,00, linha "Retenção monofásica IBS 10,00 CBS 30,00". Item 2 ad valorem: base 5.000,00, IBS UF 0,10%, CBS 0,90%. Itens 3 e 4 só com valores de IBS/CBS e "Ajuste de competência 11/2026". Quadro de totais com base, CBS e IBS zerados (a nota só tem monofásico), a linha "VALOR DO IBS MONOFÁSICO 55,00 / CBS 245,00" e a linha de retido anteriormente "1,00 / 2,00" |
+| 4b | Item com `uCom` UN e `uTrib` KG (exportação) | QTD/UN com "1.000,00 [UN]" e, abaixo, "870,00 [KG TRIB.]"; VLR UNIT com "12,50" e, abaixo, "14,367816092" |
 | 5 | XML real antigo (sem IBSCBS), ou `DanfeV2SemRtc.xml` | Sem quadro IBS/CBS/IS; colunas IBS/CBS/IS vazias; nenhum erro; sem `protNFe` a chave vem do `Id` e o protocolo sai em branco |
 | 6 | Nota sem `cobr`, sem transportadora, sem QR Code | Fatura e QR Code não aparecem; o quadro de transporte sai só com "FRETE POR CONTA" |
 | 7 | `setExibirCanhoto(false)` | Sem canhoto; na paisagem o conteúdo ocupa a largura toda |

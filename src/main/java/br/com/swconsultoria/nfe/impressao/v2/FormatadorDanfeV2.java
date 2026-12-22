@@ -31,6 +31,19 @@ public class FormatadorDanfeV2 {
         return numero(valor, "#,##0.00########");
     }
 
+    /**
+     * O item tem unidade tributável diferente da comercial (uTrib x uCom) ou valor unitário tributável diferente do
+     * comercial (vUnTrib x vUnCom), e o DANFE imprime as duas. Comum na exportação, em que a uTrib é a unidade
+     * estatística do NCM. Compara os valores como número: 12.5 e 12.5000000000 são iguais.
+     */
+    public boolean unidadeTributavelDiferente(Map<String, String> item) {
+        if (item == null || vazio(item.get("uTrib")) || vazio(item.get("qTrib"))) {
+            return false;
+        }
+        return !item.get("uTrib").trim().equalsIgnoreCase(primeiro(item.get("uCom"), "").trim())
+                || !mesmoNumero(item.get("vUnTrib"), item.get("vUnCom"));
+    }
+
     /** Alíquota com símbolo: 18,00% */
     public String aliquota(String valor) {
         String numero = numero(valor, "#,##0.00##");
@@ -365,6 +378,17 @@ public class FormatadorDanfeV2 {
             return formato.format(new BigDecimal(valor.trim()));
         } catch (NumberFormatException e) {
             return valor;
+        }
+    }
+
+    private static boolean mesmoNumero(String a, String b) {
+        if (vazio(a) || vazio(b)) {
+            return vazio(a) && vazio(b);
+        }
+        try {
+            return new BigDecimal(a.trim()).compareTo(new BigDecimal(b.trim())) == 0;
+        } catch (NumberFormatException e) {
+            return a.trim().equals(b.trim());
         }
     }
 
