@@ -19,7 +19,7 @@ import javax.xml.bind.annotation.XmlType;
  *   &lt;complexContent>
  *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType">
  *       &lt;sequence>
- *         &lt;element name="vBCIBSCBS" type="{http://www.portalfiscal.inf.br/nfe}TDec1302RTC"/>
+ *         &lt;element name="vBCIBSCBS" type="{http://www.portalfiscal.inf.br/nfe}TDec1302RTC" minOccurs="0"/>
  *         &lt;element name="gIBS" minOccurs="0">
  *           &lt;complexType>
  *             &lt;complexContent>
@@ -133,7 +133,7 @@ import javax.xml.bind.annotation.XmlType;
 })
 public class TIBSCBSMonoTot {
 
-    @XmlElement(name = "vBCIBSCBS", required = true)
+    @XmlElement(name = "vBCIBSCBS")
     protected String vbcibscbs;
     @XmlElement(name = "gIBS")
     protected TIBSCBSMonoTot.GIBS gibs;

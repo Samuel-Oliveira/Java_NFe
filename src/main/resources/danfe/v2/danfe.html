@@ -301,7 +301,9 @@
         </tr>
         </thead>
         <tbody>
-        <tr th:each="item : ${danfe.itens}">
+        <!-- Unidade tributável diferente da comercial (exportação): quantidade, unidade e valor unitário tributáveis
+             saem abaixo dos comerciais, nas mesmas colunas -->
+        <tr th:each="item : ${danfe.itens}" th:with="tributavel=${fmt.unidadeTributavelDiferente(item)}">
             <td>
                 <div class="item-descricao" th:text="${fmt.primeiro(item.cProd, '')} + ' - ' + ${fmt.primeiro(item.xProd, '')}">Produto</div>
                 <div class="item-info" th:if="${item.infAdProd != null}" th:text="${item.infAdProd}">informações adicionais</div>
@@ -319,8 +321,18 @@
             <td class="num">
                 <div th:text="${fmt.quantidade(item.qCom)}">1,00</div>
                 <div class="item-info" th:text="'[' + ${fmt.primeiro(item.uCom, '')} + ']'">[UN]</div>
+                <th:block th:if="${tributavel}">
+                    <div th:text="${fmt.quantidade(item.qTrib)}">1,00</div>
+                    <div class="item-info" th:text="'[' + ${item.uTrib} + ' TRIB.]'">[KG TRIB.]</div>
+                </th:block>
             </td>
-            <td class="num" th:classappend="${fmt.valorUnitario(item.vUnCom).length() > 10} ? 'num-longo'" th:text="${fmt.valorUnitario(item.vUnCom)}">0,00</td>
+            <td class="num">
+                <div th:classappend="${fmt.valorUnitario(item.vUnCom).length() > 10} ? 'num-longo'" th:text="${fmt.valorUnitario(item.vUnCom)}">0,00</div>
+                <th:block th:if="${tributavel}">
+                    <div class="item-info">&#160;</div>
+                    <div th:classappend="${fmt.valorUnitario(item.vUnTrib).length() > 10} ? 'num-longo'" th:text="${fmt.valorUnitario(item.vUnTrib)}">0,00</div>
+                </th:block>
+            </td>
             <td class="num" th:text="${fmt.valor(item.vProd)}">0,00</td>
             <!-- IBS/CBS: gIBSCBS e monofásico ad valorem usam base em R$ e alíquota em %; o monofásico ad rem usa base em
                  quantidade (qBCMono) e alíquota em R$ por unidade (adRem), sem abertura UF/Município; transferência de

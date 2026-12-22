@@ -126,6 +126,11 @@ public class WebServiceUtil {
      * corresponda com os argumentos <b>tipo</b>, <b>config</b>, <b>servico</b>
      * e retorna essa URL.
      * </p>
+     * <p>
+     * {@link ServicosEnum#URL_QRCODE} e {@link ServicosEnum#URL_CONSULTANFCE} vêm sempre da seção da NFC-e da UF
+     * ({@code NFCe_<UF>_<P|H>}), também com {@link DocumentoEnum#NFE}: a NF-e com DANFE Simplificado Tipo 2
+     * ({@code tpImp=6}) usa a mesma URL de QR Code e de consulta da NFC-e (NT 2026.002, regra ZX02-20, observação 3).
+     * </p>
      *
      * @param config        interface que contêm os dados necessários para a comunicação.
      * @param tipoDocumento {@link DocumentoEnum#NFE} ou {@link DocumentoEnum#NFCE}.
@@ -166,7 +171,9 @@ public class WebServiceUtil {
             }
         }
 
-        String initialSecaoKey = tipoDocumento.getTipo() + "_" + config.getEstado() + "_"
+        // NF-e com DANFE Simplificado Tipo 2 (tpImp=6) usa as URLs de QR Code e de consulta da NFC-e (NT 2026.002, ZX02-20)
+        DocumentoEnum documentoSecao = verificaServicosQrCode(tipoServico) ? DocumentoEnum.NFCE : tipoDocumento;
+        String initialSecaoKey = documentoSecao.getTipo() + "_" + config.getEstado() + "_"
                                  + (config.getAmbiente().equals(AmbienteEnum.HOMOLOGACAO) ? "H" : "P");
 
         String lookupSectionKey = initialSecaoKey;
@@ -194,9 +201,7 @@ public class WebServiceUtil {
             }
             Map<String, String> svcSectionMap = iniData.get(lookupSectionKey);
             finalUrl = getIniValueIgnoreCase(svcSectionMap, tipoServico.getServico());
-        } else if (ObjetoUtil.verifica(usarValue).isPresent() &&
-                   !tipoServico.equals(ServicosEnum.URL_CONSULTANFCE) &&
-                   !tipoServico.equals(ServicosEnum.URL_QRCODE)) {
+        } else if (ObjetoUtil.verifica(usarValue).isPresent() && !verificaServicosQrCode(tipoServico)) {
             lookupSectionKey = usarValue;
             Map<String, String> usarRedirectedSectionMap = iniData.get(lookupSectionKey);
             finalUrl = getIniValueIgnoreCase(usarRedirectedSectionMap, tipoServico.getServico());
@@ -267,9 +272,16 @@ public class WebServiceUtil {
     }
 
     private static boolean verificaSeContingenciaSvcNfe(ConfiguracoesNfe config, DocumentoEnum tipoDocumento, ServicosEnum tipoServico) {
-        return !tipoServico.equals(ServicosEnum.URL_CONSULTANFCE) &&
-               !tipoServico.equals(ServicosEnum.URL_QRCODE) &&
+        return !verificaServicosQrCode(tipoServico) &&
                config.isContigenciaSVC() && tipoDocumento.equals(DocumentoEnum.NFE);
+    }
+
+    /**
+     * URL do QR Code e de consulta pela chave: existem só na seção da NFC-e da UF e servem também à NF-e com
+     * DANFE Simplificado Tipo 2, sem redirecionamento por {@code Usar} nem contingência SVC.
+     */
+    private static boolean verificaServicosQrCode(ServicosEnum tipoServico) {
+        return tipoServico.equals(ServicosEnum.URL_QRCODE) || tipoServico.equals(ServicosEnum.URL_CONSULTANFCE);
     }
 
     private static boolean verificaEstadosComServidorProprio(ConfiguracoesNfe config) {

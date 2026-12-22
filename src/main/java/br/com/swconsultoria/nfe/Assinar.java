@@ -44,10 +44,6 @@ import java.util.List;
  */
 public class Assinar {
 
-    private static PrivateKey privateKey;
-    private static KeyInfo keyInfo;
-    Assinar assinarXMLsCertfificadoA1;
-
     /**
      * @param stringXml
      * @param tipoAssinatura ('NFe' para nfe normal , 'infInut' para inutilizacao, 'evento'
@@ -71,10 +67,10 @@ public class Assinar {
             Document document = documentFactory(xml);
             XMLSignatureFactory signatureFactory = XMLSignatureFactory.getInstance("DOM");
             ArrayList<Transform> transformList = signatureFactory(signatureFactory);
-            loadCertificates(config, signatureFactory);
+            ChaveAssinatura chave = loadCertificates(config, signatureFactory);
 
             for (int i = 0; i < document.getDocumentElement().getElementsByTagName(tipoAssinatura.getTipo()).getLength(); i++) {
-                assinarNFe(tipoAssinatura, signatureFactory, transformList, privateKey, keyInfo, document, i);
+                assinarNFe(tipoAssinatura, signatureFactory, transformList, chave.privateKey, chave.keyInfo, document, i);
             }
             return outputXML(document);
         } catch (SAXException | IOException | ParserConfigurationException | NoSuchAlgorithmException
@@ -137,7 +133,7 @@ public class Assinar {
         return docBuilder.parse(new InputSource(new StringReader(xml)));
     }
 
-    private static void loadCertificates(ConfiguracoesNfe config, XMLSignatureFactory signatureFactory)
+    private static ChaveAssinatura loadCertificates(ConfiguracoesNfe config, XMLSignatureFactory signatureFactory)
             throws KeyStoreException, NoSuchAlgorithmException, UnrecoverableEntryException, CertificadoException {
 
         Certificado certificado = config.getCertificado();
@@ -145,14 +141,26 @@ public class Assinar {
 
         KeyStore.PrivateKeyEntry pkEntry = (KeyStore.PrivateKeyEntry) keyStore.getEntry(certificado.getNome(),
                 new KeyStore.PasswordProtection(ObjetoUtil.verifica(certificado.getSenha()).orElse("").toCharArray()));
-        privateKey = pkEntry.getPrivateKey();
 
         KeyInfoFactory keyInfoFactory = signatureFactory.getKeyInfoFactory();
         List<X509Certificate> x509Content = new ArrayList<X509Certificate>();
 
         x509Content.add(CertificadoService.getCertificate(certificado, keyStore));
         X509Data x509Data = keyInfoFactory.newX509Data(x509Content);
-        keyInfo = keyInfoFactory.newKeyInfo(Collections.singletonList(x509Data));
+        KeyInfo keyInfo = keyInfoFactory.newKeyInfo(Collections.singletonList(x509Data));
+
+        return new ChaveAssinatura(pkEntry.getPrivateKey(), keyInfo);
+    }
+
+    private static final class ChaveAssinatura {
+
+        private final PrivateKey privateKey;
+        private final KeyInfo keyInfo;
+
+        private ChaveAssinatura(PrivateKey privateKey, KeyInfo keyInfo) {
+            this.privateKey = privateKey;
+            this.keyInfo = keyInfo;
+        }
     }
 
     private static String outputXML(Document doc) throws NfeException {
