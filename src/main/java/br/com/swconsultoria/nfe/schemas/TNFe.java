@@ -1447,7 +1447,7 @@ import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
  *                                                       &lt;/restriction>
  *                                                     &lt;/simpleType>
  *                                                   &lt;/element>
- *                                                   &lt;element name="cIdentProd" minOccurs="0">
+ *                                                   &lt;element name="cIdentProd" maxOccurs="500" minOccurs="0">
  *                                                     &lt;simpleType>
  *                                                       &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
  *                                                         &lt;whiteSpace value="preserve"/>
@@ -5534,7 +5534,7 @@ public class TNFe {
      *                                             &lt;/restriction>
      *                                           &lt;/simpleType>
      *                                         &lt;/element>
-     *                                         &lt;element name="cIdentProd" minOccurs="0">
+     *                                         &lt;element name="cIdentProd" maxOccurs="500" minOccurs="0">
      *                                           &lt;simpleType>
      *                                             &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
      *                                               &lt;whiteSpace value="preserve"/>
@@ -11938,7 +11938,7 @@ public class TNFe {
          *                                   &lt;/restriction>
          *                                 &lt;/simpleType>
          *                               &lt;/element>
-         *                               &lt;element name="cIdentProd" minOccurs="0">
+         *                               &lt;element name="cIdentProd" maxOccurs="500" minOccurs="0">
          *                                 &lt;simpleType>
          *                                   &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
          *                                     &lt;whiteSpace value="preserve"/>
@@ -30635,7 +30635,7 @@ public class TNFe {
              *                         &lt;/restriction>
              *                       &lt;/simpleType>
              *                     &lt;/element>
-             *                     &lt;element name="cIdentProd" minOccurs="0">
+             *                     &lt;element name="cIdentProd" maxOccurs="500" minOccurs="0">
              *                       &lt;simpleType>
              *                         &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
              *                           &lt;whiteSpace value="preserve"/>
@@ -34064,7 +34064,7 @@ public class TNFe {
                  *             &lt;/restriction>
                  *           &lt;/simpleType>
                  *         &lt;/element>
-                 *         &lt;element name="cIdentProd" minOccurs="0">
+                 *         &lt;element name="cIdentProd" maxOccurs="500" minOccurs="0">
                  *           &lt;simpleType>
                  *             &lt;restriction base="{http://www.portalfiscal.inf.br/nfe}TString">
                  *               &lt;whiteSpace value="preserve"/>
@@ -34099,7 +34099,7 @@ public class TNFe {
                 public static class IdentProd {
 
                     protected String tpIdentProd;
-                    protected String cIdentProd;
+                    protected List<String> cIdentProd;
                     protected String indAutomotor;
 
                     /**
@@ -34127,27 +34127,32 @@ public class TNFe {
                     }
 
                     /**
-                     * Obtém o valor da propriedade cIdentProd.
+                     * Gets the value of the cIdentProd property.
                      * 
-                     * @return
-                     *     possible object is
-                     *     {@link String }
-                     *     
-                     */
-                    public String getCIdentProd() {
-                        return cIdentProd;
-                    }
-
-                    /**
-                     * Define o valor da propriedade cIdentProd.
+                     * <p>
+                     * This accessor method returns a reference to the live list,
+                     * not a snapshot. Therefore any modification you make to the
+                     * returned list will be present inside the JAXB object.
+                     * This is why there is not a <CODE>set</CODE> method for the cIdentProd property.
                      * 
-                     * @param value
-                     *     allowed object is
-                     *     {@link String }
-                     *     
+                     * <p>
+                     * For example, to add a new item, do as follows:
+                     * <pre>
+                     *    getCIdentProd().add(newItem);
+                     * </pre>
+                     * 
+                     * 
+                     * <p>
+                     * Objects of the following type(s) are allowed in the list
+                     * {@link String }
+                     * 
+                     * 
                      */
-                    public void setCIdentProd(String value) {
-                        this.cIdentProd = value;
+                    public List<String> getCIdentProd() {
+                        if (cIdentProd == null) {
+                            cIdentProd = new ArrayList<String>();
+                        }
+                        return this.cIdentProd;
                     }
 
                     /**

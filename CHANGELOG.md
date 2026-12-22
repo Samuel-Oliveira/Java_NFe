@@ -1,5 +1,31 @@
 # Notas de versão
 
+Versao **4.3.4**. Quebra a compilacao em um ponto que vem do Schema: ver a QUEBRA DE COMPILACAO
+da primeira secao.
+
+### Schemas: PL 010i v1.03
+
+- Schemas atualizados para o **PL 010i v1.03**: `leiauteNFe_v4.00`, `DFeTiposBasicos_v1.00` e
+  `e110001_v1.00`. Os demais arquivos do pacote vieram iguais aos do v1.02. `schemas.zip` regerado.
+- `cIdentProd` (LC03, no `identProd` do item) passa a aceitar ate 500 ocorrencias.
+- O total `vBCIBSCBS` (W35) passa a facultativo no Schema, como a NT 2025.002-RTC v1.60 ja dizia. O
+  `IbsCbsUtil` continua informando o campo, com 0.00 quando nao ha base.
+- O cancelamento de evento (110001) volta a aceitar o **110300** (Vinculacao do Pagamento).
+- **NT 2025.002-RTC v1.61**: so altera e remove regras de validacao, nao pede leiaute.
+- **QUEBRA DE COMPILACAO** (vinda do Schema): `TNFe.InfNFe.Det.Prod.IdentProd.getCIdentProd()` passa a
+  devolver `List<String>` e o `setCIdentProd` deixa de existir (use `getCIdentProd().add(...)`).
+
+### DANFE NF-e: unidade tributavel
+
+- Quando a unidade tributavel (`uTrib`) e diferente da comercial (`uCom`), ou o `vUnTrib` do
+  `vUnCom`, o item imprime tambem `qTrib`, `[uTrib TRIB.]` e `vUnTrib`, abaixo dos valores
+  comerciais nas colunas QTD/UN e VLR UNIT. E o caso da exportacao, conferida na fronteira pela
+  unidade tributavel. Com as duas iguais o item sai como antes. So no DANFE A4.
+- `uTrib`, `qTrib` e `vUnTrib` ficam disponiveis nos itens do `DanfeV2DTO`, e
+  `fmt.unidadeTributavelDiferente(item)` para quem usa template proprio.
+- Valor unitario com mais de 10 caracteres passa a sair de fato em fonte menor: a regra de CSS
+  existia, mas perdia para a da celula.
+
 Versao **4.3.3**. Quebra a compilacao em dois pontos que vem do Schema: ver a QUEBRA DE COMPILACAO
 da primeira secao.
 

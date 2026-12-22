@@ -33,6 +33,7 @@ import javax.xml.bind.annotation.XmlType;
  *           &lt;simpleType>
  *             &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string">
  *               &lt;whiteSpace value="preserve"/>
+ *               &lt;enumeration value="110300"/>
  *               &lt;enumeration value="112120"/>
  *               &lt;enumeration value="112124"/>
  *               &lt;enumeration value="112130"/>

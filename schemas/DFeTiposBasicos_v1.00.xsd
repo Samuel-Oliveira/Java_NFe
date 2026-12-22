@@ -552,7 +552,7 @@
 			<xs:documentation>Grupo de informações de totais da CBS/IBS com monofasia</xs:documentation>
 		</xs:annotation>
 		<xs:sequence>
-			<xs:element name="vBCIBSCBS" type="TDec1302RTC">
+			<xs:element name="vBCIBSCBS" type="TDec1302RTC" minOccurs="0">
 				<xs:annotation>
 					<xs:documentation>Total Base de Calculo</xs:documentation>
 				</xs:annotation>
@@ -1325,7 +1325,7 @@ Obs: esse DFe deverá ter o indAntecipacaoPgto marcado no grupo ide</xs:document
 				<xs:annotation>
 					<xs:documentation>Ano e mês referência do período de apuração (AAAA-MM)</xs:documentation>
 				</xs:annotation>
-			</xs:element>			
+			</xs:element>
 			<xs:element name="vIBS" type="TDec1302RTC">
 				<xs:annotation>
 					<xs:documentation>Valor do IBS a ser transferido</xs:documentation>
