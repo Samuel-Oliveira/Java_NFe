@@ -11,7 +11,11 @@ import br.com.swconsultoria.nfe.util.ConstantesUtil;
 import br.com.swconsultoria.nfe.util.ObjetoUtil;
 import lombok.extern.java.Log;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -43,7 +47,7 @@ public class ConfiguracoesNfe {
     private boolean validacaoDocumento = true;
     private String arquivoWebService;
     private Integer retry;
-    private InputStream cacert;
+    private volatile byte[] cacert;
     private Charset encode;
     private ZoneId zoneId;
 
@@ -314,12 +318,41 @@ public class ConfiguracoesNfe {
         this.retry = retry;
     }
 
+    /**
+     * Retorna o cacert próprio, ou null se não foi informado.<br>
+     * Cada chamada devolve um InputStream novo, com o conteúdo completo.
+     *
+     * @return cacert
+     */
     public InputStream getCacert() {
-        return cacert;
+        byte[] bytes = cacert;
+        return bytes == null ? null : new ByteArrayInputStream(bytes);
     }
 
+    /**
+     * Permite informar um cacert próprio, no lugar do padrão da biblioteca.<br>
+     * O conteúdo é lido aqui, uma única vez, e vale para todas as chamadas seguintes.
+     * O InputStream não é fechado.
+     *
+     * @param cacert
+     * @throws UncheckedIOException se não for possível ler o InputStream
+     */
     public void setCacert(InputStream cacert) {
-        this.cacert = cacert;
+        this.cacert = cacert == null ? null : lerBytes(cacert);
+    }
+
+    private static byte[] lerBytes(InputStream entrada) {
+        try {
+            ByteArrayOutputStream saida = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int lidos;
+            while ((lidos = entrada.read(buffer)) != -1) {
+                saida.write(buffer, 0, lidos);
+            }
+            return saida.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Erro ao ler Cacert: " + e.getMessage(), e);
+        }
     }
 
     /**
