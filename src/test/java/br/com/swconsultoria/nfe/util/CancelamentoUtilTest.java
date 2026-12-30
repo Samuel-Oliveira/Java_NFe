@@ -1,5 +1,6 @@
 package br.com.swconsultoria.nfe.util;
 
+import br.com.swconsultoria.certificado.CertificadoService;
 import br.com.swconsultoria.nfe.dom.ConfiguracoesNfe;
 import br.com.swconsultoria.nfe.dom.Evento;
 import br.com.swconsultoria.nfe.dom.enuns.AmbienteEnum;
@@ -8,9 +9,13 @@ import br.com.swconsultoria.nfe.dom.enuns.EventosEnum;
 import br.com.swconsultoria.nfe.exception.NfeException;
 import br.com.swconsultoria.nfe.schemas_eventos.TEnvEventoCancelamento;
 import br.com.swconsultoria.nfe.schemas_eventos.TEventoCancelamento;
+import br.com.swconsultoria.nfe.schemas_eventos.TProcEventoCancelamento;
+import br.com.swconsultoria.nfe.schemas_eventos.TRetEventoCancelamento;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -21,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CancelamentoUtilTest {
 
     private static final String CHAVE = "52230309158456000159550010000731791567812345";
+    private static final String OUTRA_CHAVE = "52230309158456000159550010000731801567812340";
     private static final String CNPJ  = "09158456000159";
     private static final String PROTOCOLO = "352230000123456";
     private static final String MOTIVO    = "Cancelamento por erro na emissao";
@@ -107,5 +113,53 @@ class CancelamentoUtilTest {
         TEnvEventoCancelamento resultado = CancelamentoUtil.montaCancelamento(novoEvento(), config);
         assertEquals(AmbienteEnum.HOMOLOGACAO.getCodigo(),
                 resultado.getEvento().get(0).getInfEvento().getTpAmb());
+    }
+
+    @Test
+    void criaProcEventoCancelamento_lote_usaEventoDaNotaDoRetorno() throws Exception {
+        configuraCertificado();
+        TEnvEventoCancelamento lote = CancelamentoUtil.montaCancelamento(loteComDuasNotas(), config);
+
+        for (String chave : new String[]{CHAVE, OUTRA_CHAVE}) {
+            TProcEventoCancelamento proc = XmlNfeUtil.xmlToObject(
+                    CancelamentoUtil.criaProcEventoCancelamento(config, lote, retornoDa(chave)), TProcEventoCancelamento.class);
+
+            assertEquals(chave, proc.getEvento().getInfEvento().getChNFe());
+            assertEquals(chave, proc.getRetEvento().getInfEvento().getChNFe());
+            assertEquals("#" + proc.getEvento().getInfEvento().getId(),
+                    proc.getEvento().getSignature().getSignedInfo().getReference().getURI());
+        }
+    }
+
+    @Test
+    void criaProcEventoCancelamento_retornoDeNotaForaDoLote_lancaExcecao() throws Exception {
+        configuraCertificado();
+        TEnvEventoCancelamento lote = CancelamentoUtil.montaCancelamento(loteComDuasNotas(), config);
+
+        assertThrows(NfeException.class, () -> CancelamentoUtil.criaProcEventoCancelamento(config, lote, retornoDa(null)));
+    }
+
+    private List<Evento> loteComDuasNotas() {
+        Evento outra = novoEvento();
+        outra.setChave(OUTRA_CHAVE);
+        List<Evento> lista = new ArrayList<>();
+        lista.add(novoEvento());
+        lista.add(outra);
+        return lista;
+    }
+
+    private static TRetEventoCancelamento retornoDa(String chave) {
+        TRetEventoCancelamento.InfEvento infEvento = new TRetEventoCancelamento.InfEvento();
+        infEvento.setChNFe(chave);
+        TRetEventoCancelamento retorno = new TRetEventoCancelamento();
+        retorno.setInfEvento(infEvento);
+        return retorno;
+    }
+
+    /** PFX autoassinado e ficticio. */
+    private void configuraCertificado() throws Exception {
+        byte[] pfx = Files.readAllBytes(Paths.get("src/test/resources/assinar-empresa-a.pfx"));
+        config = ConfiguracoesNfe.criarConfiguracoes(EstadosEnum.GO, AmbienteEnum.HOMOLOGACAO,
+                CertificadoService.certificadoPfxBytes(pfx, "123456"), "schemas");
     }
 }

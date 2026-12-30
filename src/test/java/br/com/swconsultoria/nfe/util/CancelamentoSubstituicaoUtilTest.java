@@ -1,5 +1,6 @@
 package br.com.swconsultoria.nfe.util;
 
+import br.com.swconsultoria.certificado.CertificadoService;
 import br.com.swconsultoria.nfe.dom.ConfiguracoesNfe;
 import br.com.swconsultoria.nfe.dom.Evento;
 import br.com.swconsultoria.nfe.dom.enuns.AmbienteEnum;
@@ -8,9 +9,13 @@ import br.com.swconsultoria.nfe.dom.enuns.EventosEnum;
 import br.com.swconsultoria.nfe.exception.NfeException;
 import br.com.swconsultoria.nfe.schemas_eventos.TEnvEventoCancelamentoSubstituicao;
 import br.com.swconsultoria.nfe.schemas_eventos.TEventoCancelamentoSubstituicao;
+import br.com.swconsultoria.nfe.schemas_eventos.TProcEventoCancelamentoSubstituicao;
+import br.com.swconsultoria.nfe.schemas_eventos.TRetEventoCancelamentoSubstituicao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -21,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CancelamentoSubstituicaoUtilTest {
 
     private static final String CHAVE           = "52230309158456000159550010000731791567812345";
+    private static final String OUTRA_CHAVE = "52230309158456000159550010000731801567812340";
     private static final String CHAVE_SUBST     = "52230309158456000159550010000731801234567890";
     private static final String CNPJ            = "09158456000159";
     private static final String PROTOCOLO       = "352230000123456";
@@ -114,5 +120,53 @@ class CancelamentoSubstituicaoUtilTest {
         for (int i = 0; i < 21; i++) lista.add(novoEvento());
 
         assertThrows(NfeException.class, () -> CancelamentoSubstituicaoUtil.montaCancelamento(lista, config));
+    }
+
+    @Test
+    void criaProcEventoCancelamento_lote_usaEventoDaNotaDoRetorno() throws Exception {
+        configuraCertificado();
+        TEnvEventoCancelamentoSubstituicao lote = CancelamentoSubstituicaoUtil.montaCancelamento(loteComDuasNotas(), config);
+
+        for (String chave : new String[]{CHAVE, OUTRA_CHAVE}) {
+            TProcEventoCancelamentoSubstituicao proc = XmlNfeUtil.xmlToObject(
+                    CancelamentoSubstituicaoUtil.criaProcEventoCancelamento(config, lote, retornoDa(chave)), TProcEventoCancelamentoSubstituicao.class);
+
+            assertEquals(chave, proc.getEvento().getInfEvento().getChNFe());
+            assertEquals(chave, proc.getRetEvento().getInfEvento().getChNFe());
+            assertEquals("#" + proc.getEvento().getInfEvento().getId(),
+                    proc.getEvento().getSignature().getSignedInfo().getReference().getURI());
+        }
+    }
+
+    @Test
+    void criaProcEventoCancelamento_retornoDeNotaForaDoLote_lancaExcecao() throws Exception {
+        configuraCertificado();
+        TEnvEventoCancelamentoSubstituicao lote = CancelamentoSubstituicaoUtil.montaCancelamento(loteComDuasNotas(), config);
+
+        assertThrows(NfeException.class, () -> CancelamentoSubstituicaoUtil.criaProcEventoCancelamento(config, lote, retornoDa(null)));
+    }
+
+    private List<Evento> loteComDuasNotas() {
+        Evento outra = novoEvento();
+        outra.setChave(OUTRA_CHAVE);
+        List<Evento> lista = new ArrayList<>();
+        lista.add(novoEvento());
+        lista.add(outra);
+        return lista;
+    }
+
+    private static TRetEventoCancelamentoSubstituicao retornoDa(String chave) {
+        TRetEventoCancelamentoSubstituicao.InfEvento infEvento = new TRetEventoCancelamentoSubstituicao.InfEvento();
+        infEvento.setChNFe(chave);
+        TRetEventoCancelamentoSubstituicao retorno = new TRetEventoCancelamentoSubstituicao();
+        retorno.setInfEvento(infEvento);
+        return retorno;
+    }
+
+    /** PFX autoassinado e ficticio. */
+    private void configuraCertificado() throws Exception {
+        byte[] pfx = Files.readAllBytes(Paths.get("src/test/resources/assinar-empresa-a.pfx"));
+        config = ConfiguracoesNfe.criarConfiguracoes(EstadosEnum.GO, AmbienteEnum.HOMOLOGACAO,
+                CertificadoService.certificadoPfxBytes(pfx, "123456"), "schemas");
     }
 }
