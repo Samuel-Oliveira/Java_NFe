@@ -96,10 +96,10 @@ public class CancelamentoSubstituicaoUtil {
      *
      * @param config
      * @param enviEvento
-     * @param retorno
+     * @param retorno retorno de um dos eventos do lote
      * @return
      * @throws JAXBException
-     * @throws NfeException
+     * @throws NfeException se o lote tem mais de um evento e nenhum é da nota do retorno
      */
     public static String criaProcEventoCancelamento(ConfiguracoesNfe config, TEnvEventoCancelamentoSubstituicao enviEvento, TRetEventoCancelamentoSubstituicao retorno) throws JAXBException, NfeException {
 
@@ -110,10 +110,22 @@ public class CancelamentoSubstituicaoUtil {
 
         TProcEventoCancelamentoSubstituicao procEvento = new TProcEventoCancelamentoSubstituicao();
         procEvento.setVersao(ConstantesUtil.VERSAO.EVENTO_CANCELAMENTO);
-        procEvento.setEvento(XmlNfeUtil.xmlToObject(assinado, TEnvEventoCancelamentoSubstituicao.class).getEvento().get(0));
+        procEvento.setEvento(eventoDoRetorno(XmlNfeUtil.xmlToObject(assinado, TEnvEventoCancelamentoSubstituicao.class).getEvento(), retorno));
         procEvento.setRetEvento(retorno);
 
         return XmlNfeUtil.objectToXml(procEvento, config.getEncode());
+    }
+
+    /** Evento do lote que corresponde ao retorno, pela chave da nota. */
+    private static TEventoCancelamentoSubstituicao eventoDoRetorno(List<TEventoCancelamentoSubstituicao> eventos, TRetEventoCancelamentoSubstituicao retorno) throws NfeException {
+        if (eventos.size() == 1) {
+            return eventos.get(0);
+        }
+        String chave = retorno.getInfEvento().getChNFe();
+        return eventos.stream()
+                .filter(evento -> evento.getInfEvento().getChNFe().equals(chave))
+                .findFirst()
+                .orElseThrow(() -> new NfeException("Evento da chave " + chave + " não encontrado no lote."));
     }
 
 }
