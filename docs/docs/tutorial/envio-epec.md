@@ -61,6 +61,7 @@ public class EpecTeste {
                 System.out.println("# Protocolo: " + resultado.getInfEvento().getNProt());
             });
             //Cria ProcEvento de Cacnelamento
+            //Em lote, gere um por retorno: EpecUtil.criaProcEventoEpec(config, enviEvento, retorno.getRetEvento().get(i))
             String proc = EpecUtil.criaProcEventoEpec(config, enviEvento, retorno);
             System.out.println();
             System.out.println("# ProcEvento : " + proc);

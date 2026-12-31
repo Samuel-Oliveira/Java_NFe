@@ -9,6 +9,9 @@ import br.com.swconsultoria.nfe.dom.enuns.EventosEnum;
 import br.com.swconsultoria.nfe.exception.NfeException;
 import br.com.swconsultoria.nfe.schemas_eventos.TEnvEventoEpec;
 import br.com.swconsultoria.nfe.schemas_eventos.TEventoEpec;
+import br.com.swconsultoria.nfe.schemas_eventos.TProcEventoEpec;
+import br.com.swconsultoria.nfe.schemas_eventos.TRetEnvEventoEpec;
+import br.com.swconsultoria.nfe.schemas_eventos.TRetEventoEpec;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EpecUtilTest {
 
     private static final String CHAVE = "52230309158456000159550010000731791567812345";
+    private static final String OUTRA_CHAVE = "52230309158456000159550010000731801567812340";
     private static final String CNPJ  = "09158456000159";
 
     private ConfiguracoesNfe config;
@@ -107,5 +111,59 @@ class EpecUtilTest {
         TEnvEventoEpec resultado = EpecUtil.montaEpec(novoEpec(), config);
         assertEquals(AmbienteEnum.HOMOLOGACAO.getCodigo(),
                 resultado.getEvento().get(0).getInfEvento().getTpAmb());
+    }
+
+    @Test
+    void criaProcEventoEpec_lote_usaEventoDaNotaDoRetorno() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TEnvEventoEpec lote = loteComDuasNotas();
+
+        for (String chave : new String[]{CHAVE, OUTRA_CHAVE}) {
+            String xml = EpecUtil.criaProcEventoEpec(config, lote, retornoDa(chave));
+            TProcEventoEpec proc = XmlNfeUtil.xmlToObject(xml, TProcEventoEpec.class);
+
+            assertEquals(chave, proc.getEvento().getInfEvento().getChNFe());
+            assertEquals(chave, proc.getRetEvento().getInfEvento().getChNFe());
+            assertTrue(ProcEventoLoteApoio.assinaturaValida(xml));
+        }
+    }
+
+    @Test
+    void criaProcEventoEpec_retornoDoLoteInteiro_usaEventoDoPrimeiroRetorno() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TRetEnvEventoEpec retorno = new TRetEnvEventoEpec();
+        retorno.getRetEvento().add(retornoDa(OUTRA_CHAVE));
+        retorno.getRetEvento().add(retornoDa(CHAVE));
+
+        TProcEventoEpec proc = XmlNfeUtil.xmlToObject(
+                EpecUtil.criaProcEventoEpec(config, loteComDuasNotas(), retorno), TProcEventoEpec.class);
+
+        assertEquals(OUTRA_CHAVE, proc.getEvento().getInfEvento().getChNFe());
+        assertEquals(OUTRA_CHAVE, proc.getRetEvento().getInfEvento().getChNFe());
+    }
+
+    @Test
+    void criaProcEventoEpec_retornoSemChave_lancaExcecao() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TEnvEventoEpec lote = loteComDuasNotas();
+
+        assertThrows(NfeException.class, () -> EpecUtil.criaProcEventoEpec(config, lote, retornoDa(null)));
+    }
+
+    private TEnvEventoEpec loteComDuasNotas() throws NfeException {
+        Evento outra = novoEpec();
+        outra.setChave(OUTRA_CHAVE);
+        List<Evento> lista = new ArrayList<>();
+        lista.add(novoEpec());
+        lista.add(outra);
+        return EpecUtil.montaEpec(lista, config);
+    }
+
+    private static TRetEventoEpec retornoDa(String chave) {
+        TRetEventoEpec.InfEvento infEvento = new TRetEventoEpec.InfEvento();
+        infEvento.setChNFe(chave);
+        TRetEventoEpec retorno = new TRetEventoEpec();
+        retorno.setInfEvento(infEvento);
+        return retorno;
     }
 }

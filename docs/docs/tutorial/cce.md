@@ -58,6 +58,7 @@ public class CartaCorrecaoTeste {
             });
 
             //Cria ProcEvento da CCe
+            //Em lote, gere um por retorno: CartaCorrecaoUtil.criaProcEventoCCe(config, envEvento, retorno.getRetEvento().get(i))
             String proc = CartaCorrecaoUtil.criaProcEventoCCe(config, envEvento, retorno);
             System.out.println();
             System.out.println("# ProcEvento : " + proc);

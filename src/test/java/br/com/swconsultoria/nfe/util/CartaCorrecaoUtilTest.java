@@ -8,6 +8,9 @@ import br.com.swconsultoria.nfe.dom.enuns.EventosEnum;
 import br.com.swconsultoria.nfe.exception.NfeException;
 import br.com.swconsultoria.nfe.schemas_eventos.TEnvEventoCartaCorrecao;
 import br.com.swconsultoria.nfe.schemas_eventos.TEventoCartaCorrecao;
+import br.com.swconsultoria.nfe.schemas_eventos.TProcEventoCartaCorrecao;
+import br.com.swconsultoria.nfe.schemas_eventos.TRetEnvEventoCartaCorrecao;
+import br.com.swconsultoria.nfe.schemas_eventos.TRetEventoCartaCorrecao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CartaCorrecaoUtilTest {
 
     private static final String CHAVE     = "52230309158456000159550010000731791567812345";
+    private static final String OUTRA_CHAVE = "52230309158456000159550010000731801567812340";
     private static final String CNPJ      = "09158456000159";
     private static final String CORRECAO  = "Correcao no campo de endereco do destinatario";
 
@@ -99,5 +103,79 @@ class CartaCorrecaoUtilTest {
     void montaCCe_idComecaComID() throws NfeException {
         TEnvEventoCartaCorrecao resultado = CartaCorrecaoUtil.montaCCe(novoCCe(), config);
         assertTrue(resultado.getEvento().get(0).getInfEvento().getId().startsWith("ID"));
+    }
+
+    @Test
+    void criaProcEventoCCe_lote_usaEventoDaNotaEDaSequenciaDoRetorno() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TEnvEventoCartaCorrecao lote = loteComTresCCe();
+
+        String[][] retornos = {{CHAVE, "1"}, {CHAVE, "2"}, {OUTRA_CHAVE, "1"}};
+        for (String[] esperado : retornos) {
+            String xml = CartaCorrecaoUtil.criaProcEventoCCe(config, lote, retornoDa(esperado[0], esperado[1]));
+            TProcEventoCartaCorrecao proc = XmlNfeUtil.xmlToObject(xml, TProcEventoCartaCorrecao.class);
+
+            assertEquals(esperado[0], proc.getEvento().getInfEvento().getChNFe());
+            assertEquals(esperado[1], proc.getEvento().getInfEvento().getNSeqEvento());
+            assertEquals(esperado[0], proc.getRetEvento().getInfEvento().getChNFe());
+            assertTrue(ProcEventoLoteApoio.assinaturaValida(xml));
+        }
+    }
+
+    @Test
+    void criaProcEventoCCe_retornoDoLoteInteiro_usaEventoDoPrimeiroRetorno() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TRetEnvEventoCartaCorrecao retorno = new TRetEnvEventoCartaCorrecao();
+        retorno.getRetEvento().add(retornoDa(OUTRA_CHAVE, "1"));
+        retorno.getRetEvento().add(retornoDa(CHAVE, "1"));
+
+        TProcEventoCartaCorrecao proc = XmlNfeUtil.xmlToObject(
+                CartaCorrecaoUtil.criaProcEventoCCe(config, loteComTresCCe(), retorno), TProcEventoCartaCorrecao.class);
+
+        assertEquals(OUTRA_CHAVE, proc.getEvento().getInfEvento().getChNFe());
+        assertEquals(OUTRA_CHAVE, proc.getRetEvento().getInfEvento().getChNFe());
+    }
+
+    @Test
+    void criaProcEventoCCe_retornoQueNaoIdentificaOEvento_lancaExcecao() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TEnvEventoCartaCorrecao lote = loteComTresCCe();
+
+        assertThrows(NfeException.class, () -> CartaCorrecaoUtil.criaProcEventoCCe(config, lote, retornoDa(null, "1")));
+        assertThrows(NfeException.class, () -> CartaCorrecaoUtil.criaProcEventoCCe(config, lote, retornoDa(CHAVE, null)),
+                "duas CC-e da mesma nota e retorno sem a sequencia");
+    }
+
+    @Test
+    void criaProcEventoCCe_eventoUnico_naoDependeDosCamposDoRetorno() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TEnvEventoCartaCorrecao envio = CartaCorrecaoUtil.montaCCe(novoCCe(), config);
+
+        TProcEventoCartaCorrecao proc = XmlNfeUtil.xmlToObject(
+                CartaCorrecaoUtil.criaProcEventoCCe(config, envio, retornoDa(null, null)), TProcEventoCartaCorrecao.class);
+
+        assertEquals(CHAVE, proc.getEvento().getInfEvento().getChNFe());
+    }
+
+    /** Duas CC-e da mesma nota, com sequencias 1 e 2, e uma de outra nota. */
+    private TEnvEventoCartaCorrecao loteComTresCCe() throws NfeException {
+        Evento segunda = novoCCe();
+        segunda.setSequencia(2);
+        Evento outraNota = novoCCe();
+        outraNota.setChave(OUTRA_CHAVE);
+        List<Evento> lista = new ArrayList<>();
+        lista.add(novoCCe());
+        lista.add(segunda);
+        lista.add(outraNota);
+        return CartaCorrecaoUtil.montaCCe(lista, config);
+    }
+
+    private static TRetEventoCartaCorrecao retornoDa(String chave, String sequencia) {
+        TRetEventoCartaCorrecao.InfEvento infEvento = new TRetEventoCartaCorrecao.InfEvento();
+        infEvento.setChNFe(chave);
+        infEvento.setNSeqEvento(sequencia);
+        TRetEventoCartaCorrecao retorno = new TRetEventoCartaCorrecao();
+        retorno.setInfEvento(infEvento);
+        return retorno;
     }
 }

@@ -11,6 +11,8 @@ import br.com.swconsultoria.nfe.schemas_eventos.DetEvento110001;
 import br.com.swconsultoria.nfe.schemas_eventos.DetEvento211122;
 import br.com.swconsultoria.nfe.schemas_eventos.DetEvento211134;
 import br.com.swconsultoria.nfe.schemas_eventos.TEnvEventoGenerico;
+import br.com.swconsultoria.nfe.schemas_eventos.TProcEventoGenerico;
+import br.com.swconsultoria.nfe.schemas_eventos.TRetEventoGenerico;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -138,5 +140,53 @@ class EventoGenericoUtilTest {
         assertEquals("211134", EventosEnum.ACEITE_CREDITO_NOTA_DEBITO.getCodigo());
         assertEquals("412150", EventosEnum.APRESENTACAO_DESEMBARACO_AREA_INCENTIVADA.getCodigo());
         assertEquals("412154", EventosEnum.CONCLUSAO_DESEMBARACO_AREA_INCENTIVADA.getCodigo());
+    }
+
+    @Test
+    void procEventoDoLoteUsaOEventoDoTipoEDaSequenciaDoRetorno() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TEnvEventoGenerico lote = loteDaMesmaNota();
+
+        String[][] retornos = {{"211134", "1"}, {"211134", "2"}, {"110001", "1"}};
+        for (String[] esperado : retornos) {
+            String xml = EventoGenericoUtil.criaProcEventoGenerico(config, lote, retornoDo(CHAVE, esperado[0], esperado[1]));
+            TProcEventoGenerico proc = XmlNfeUtil.xmlToObject(xml, TProcEventoGenerico.class);
+
+            assertEquals(esperado[0], proc.getEvento().getInfEvento().getTpEvento());
+            assertEquals(esperado[1], proc.getEvento().getInfEvento().getNSeqEvento());
+            assertTrue(ProcEventoLoteApoio.assinaturaValida(xml));
+        }
+    }
+
+    @Test
+    void procEventoDoLoteRecusaRetornoQueNaoIdentificaOEvento() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TEnvEventoGenerico lote = loteDaMesmaNota();
+
+        assertThrows(NfeException.class, () -> EventoGenericoUtil.criaProcEventoGenerico(config, lote, retornoDo(null, "211134", "1")));
+        assertThrows(NfeException.class, () -> EventoGenericoUtil.criaProcEventoGenerico(config, lote, retornoDo(CHAVE, null, null)));
+    }
+
+    /** Tres eventos da mesma nota: 211134 com sequencias 1 e 2, e o cancelamento 110001. */
+    private TEnvEventoGenerico loteDaMesmaNota() throws NfeException {
+        Evento segundo = evento(aceiteCreditoNotaDebito());
+        segundo.setSequencia(2);
+        TEnvEventoGenerico lote = EventoGenericoUtil.montaEvento(evento(aceiteCreditoNotaDebito()), DetEvento211134.class,
+                EventosEnum.ACEITE_CREDITO_NOTA_DEBITO, config);
+        lote.getEvento().addAll(EventoGenericoUtil.montaEvento(segundo, DetEvento211134.class,
+                EventosEnum.ACEITE_CREDITO_NOTA_DEBITO, config).getEvento());
+        lote.getEvento().addAll(EventoGenericoUtil.montaEvento(evento(cancelamentoDe("211134")), DetEvento110001.class,
+                EventosEnum.CANCELAMENTO_EVENTO, config).getEvento());
+        return lote;
+    }
+
+    private static TRetEventoGenerico retornoDo(String chave, String tpEvento, String sequencia) {
+        TRetEventoGenerico.InfEvento infEvento = new TRetEventoGenerico.InfEvento();
+        infEvento.setChNFe(chave);
+        infEvento.setTpEvento(tpEvento);
+        infEvento.setNSeqEvento(sequencia);
+        TRetEventoGenerico retorno = new TRetEventoGenerico();
+        retorno.setInfEvento(infEvento);
+        return retorno;
     }
 }
