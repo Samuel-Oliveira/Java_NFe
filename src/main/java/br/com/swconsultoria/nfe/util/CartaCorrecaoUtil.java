@@ -10,6 +10,7 @@ import br.com.swconsultoria.nfe.schemas_eventos.TEnvEventoCartaCorrecao;
 import br.com.swconsultoria.nfe.schemas_eventos.TEventoCartaCorrecao;
 import br.com.swconsultoria.nfe.schemas_eventos.TProcEventoCartaCorrecao;
 import br.com.swconsultoria.nfe.schemas_eventos.TRetEnvEventoCartaCorrecao;
+import br.com.swconsultoria.nfe.schemas_eventos.TRetEventoCartaCorrecao;
 
 import javax.xml.bind.JAXBException;
 import java.util.Collections;
@@ -91,9 +92,10 @@ public class CartaCorrecaoUtil {
     }
 
     /**
-     * Cria o ProcEvento de CCe
+     * Cria o ProcEvento do primeiro retorno do lote. Para lote com mais de um evento, use
+     * {@link #criaProcEventoCCe(ConfiguracoesNfe, TEnvEventoCartaCorrecao, TRetEventoCartaCorrecao)} com cada retorno.
      *
-     * @param configuracoesNfe
+     * @param config
      * @param enviEvento
      * @param retorno
      * @return
@@ -101,6 +103,20 @@ public class CartaCorrecaoUtil {
      * @throws NfeException
      */
     public static String criaProcEventoCCe(ConfiguracoesNfe config, TEnvEventoCartaCorrecao enviEvento, TRetEnvEventoCartaCorrecao retorno) throws JAXBException, NfeException {
+        return criaProcEventoCCe(config, enviEvento, retorno.getRetEvento().get(0));
+    }
+
+    /**
+     * Cria o ProcEvento de CCe de um dos eventos do lote
+     *
+     * @param config
+     * @param enviEvento lote enviado
+     * @param retorno retorno de um dos eventos do lote
+     * @return
+     * @throws JAXBException
+     * @throws NfeException se o lote tem mais de um evento e não dá para saber qual é o do retorno
+     */
+    public static String criaProcEventoCCe(ConfiguracoesNfe config, TEnvEventoCartaCorrecao enviEvento, TRetEventoCartaCorrecao retorno) throws JAXBException, NfeException {
 
         String xml = XmlNfeUtil.objectToXml(enviEvento, config.getEncode());
         xml = xml.replace(" xmlns:ns2=\"http://www.w3.org/2000/09/xmldsig#\"", "")
@@ -109,10 +125,19 @@ public class CartaCorrecaoUtil {
         String assinado = Assinar.assinaNfe(ConfiguracoesUtil.iniciaConfiguracoes(config), xml, AssinaturaEnum.EVENTO);
 
         TProcEventoCartaCorrecao procEvento = new TProcEventoCartaCorrecao();
-        procEvento.setEvento(XmlNfeUtil.xmlToObject(assinado, TEnvEventoCartaCorrecao.class).getEvento().get(0));
-        procEvento.setRetEvento(retorno.getRetEvento().get(0));
+        procEvento.setEvento(eventoDoRetorno(XmlNfeUtil.xmlToObject(assinado, TEnvEventoCartaCorrecao.class).getEvento(), retorno));
+        procEvento.setRetEvento(retorno);
         procEvento.setVersao(ConstantesUtil.VERSAO.EVENTO_CCE);
 
         return XmlNfeUtil.objectToXml(procEvento, config.getEncode());
+    }
+
+    /** Evento do lote que corresponde ao retorno: a mesma nota pode ter mais de uma CC-e, com sequências diferentes. */
+    private static TEventoCartaCorrecao eventoDoRetorno(List<TEventoCartaCorrecao> eventos, TRetEventoCartaCorrecao retorno) throws NfeException {
+        TRetEventoCartaCorrecao.InfEvento infRetorno = retorno.getInfEvento();
+        return EventoLoteUtil.eventoDoRetorno(eventos,
+                evento -> evento.getInfEvento().getChNFe().equals(infRetorno.getChNFe())
+                        && EventoLoteUtil.mesmaSequencia(infRetorno.getNSeqEvento(), evento.getInfEvento().getNSeqEvento()),
+                infRetorno.getChNFe());
     }
 }

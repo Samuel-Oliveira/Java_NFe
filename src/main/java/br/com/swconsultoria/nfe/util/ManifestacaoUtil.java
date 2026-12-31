@@ -14,7 +14,6 @@ import br.com.swconsultoria.nfe.schemas_eventos.TRetEventoManifestacao;
 import javax.xml.bind.JAXBException;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * @author Samuel Oliveira - samuk.exe@hotmail.com
@@ -99,10 +98,10 @@ public class ManifestacaoUtil {
      *
      * @param config     Um {@link ConfiguracoesNfe}, interface de configuração da NF-e ou NFC-e.
      * @param enviEvento Um {@link TEnvEventoManifestacao} com a estrutura com a mensagem enviada para o sistema de distribuição.
-     * @param retorno    Um {@link TRetEventoManifestacao} com os dados do resultado do Envio do Evento.
+     * @param retorno    Um {@link TRetEventoManifestacao} com os dados do resultado do Envio de um dos eventos do lote.
      * @return Uma {@link String} retornando um XML de evento assinado.
      * @throws JAXBException
-     * @throws NfeException
+     * @throws NfeException se o lote tem mais de um evento e não dá para saber qual é o do retorno
      */
     public static String criaProcEventoManifestacao(ConfiguracoesNfe config, TEnvEventoManifestacao enviEvento, TRetEventoManifestacao retorno) throws JAXBException, NfeException {
 
@@ -114,20 +113,20 @@ public class ManifestacaoUtil {
 
         TProcEventoManifestacao procEvento = new TProcEventoManifestacao();
         procEvento.setVersao(ConstantesUtil.VERSAO.EVENTO_MANIFESTAR);
-
-        Optional<TEventoManifestacao> optEvento = XmlNfeUtil.xmlToObject(assinado, TEnvEventoManifestacao.class)
-                .getEvento()
-                .stream()
-                .filter(e -> e.getInfEvento().getChNFe().equalsIgnoreCase(retorno.getInfEvento().getChNFe()))
-                .findFirst();
-
-        if (optEvento.isPresent()) {
-            procEvento.setEvento(optEvento.get());
-        }
-
+        procEvento.setEvento(eventoDoRetorno(XmlNfeUtil.xmlToObject(assinado, TEnvEventoManifestacao.class).getEvento(), retorno));
         procEvento.setRetEvento(retorno);
 
         return XmlNfeUtil.objectToXml(procEvento, config.getEncode());
+    }
+
+    /** Evento do lote que corresponde ao retorno: a mesma nota pode ter, por exemplo, ciência e confirmação. */
+    private static TEventoManifestacao eventoDoRetorno(List<TEventoManifestacao> eventos, TRetEventoManifestacao retorno) throws NfeException {
+        TRetEventoManifestacao.InfEvento infRetorno = retorno.getInfEvento();
+        return EventoLoteUtil.eventoDoRetorno(eventos,
+                evento -> evento.getInfEvento().getChNFe().equals(infRetorno.getChNFe())
+                        && EventoLoteUtil.igualSeInformado(infRetorno.getTpEvento(), evento.getInfEvento().getTpEvento())
+                        && EventoLoteUtil.mesmaSequencia(infRetorno.getNSeqEvento(), evento.getInfEvento().getNSeqEvento()),
+                infRetorno.getChNFe());
     }
 
 }

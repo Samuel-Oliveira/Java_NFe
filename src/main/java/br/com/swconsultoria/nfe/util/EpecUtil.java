@@ -11,6 +11,7 @@ import br.com.swconsultoria.nfe.schemas_eventos.TEventoEpec;
 import br.com.swconsultoria.nfe.schemas_eventos.TUf;
 import br.com.swconsultoria.nfe.schemas_eventos.TProcEventoEpec;
 import br.com.swconsultoria.nfe.schemas_eventos.TRetEnvEventoEpec;
+import br.com.swconsultoria.nfe.schemas_eventos.TRetEventoEpec;
 
 import javax.xml.bind.JAXBException;
 import java.util.Collections;
@@ -106,7 +107,8 @@ public class EpecUtil {
     }
 
     /**
-     * Cria o ProcEvento de CCe
+     * Cria o ProcEvento do primeiro retorno do lote. Para lote com mais de um evento, use
+     * {@link #criaProcEventoEpec(ConfiguracoesNfe, TEnvEventoEpec, TRetEventoEpec)} com cada retorno.
      *
      * @param config
      * @param enviEvento
@@ -116,6 +118,20 @@ public class EpecUtil {
      * @throws NfeException
      */
     public static String criaProcEventoEpec(ConfiguracoesNfe config, TEnvEventoEpec enviEvento, TRetEnvEventoEpec retorno) throws JAXBException, NfeException {
+        return criaProcEventoEpec(config, enviEvento, retorno.getRetEvento().get(0));
+    }
+
+    /**
+     * Cria o ProcEvento de EPEC de um dos eventos do lote
+     *
+     * @param config
+     * @param enviEvento lote enviado
+     * @param retorno retorno de um dos eventos do lote
+     * @return
+     * @throws JAXBException
+     * @throws NfeException se o lote tem mais de um evento e não dá para saber qual é o do retorno
+     */
+    public static String criaProcEventoEpec(ConfiguracoesNfe config, TEnvEventoEpec enviEvento, TRetEventoEpec retorno) throws JAXBException, NfeException {
 
         String xml = XmlNfeUtil.objectToXml(enviEvento, config.getEncode());
         xml = xml.replaceAll(" xmlns:ns2=\"http://www.w3.org/2000/09/xmldsig#\"", "");
@@ -124,11 +140,19 @@ public class EpecUtil {
         String assinado = Assinar.assinaNfe(ConfiguracoesUtil.iniciaConfiguracoes(config), xml, AssinaturaEnum.EVENTO);
 
         TProcEventoEpec procEvento = new TProcEventoEpec();
-        procEvento.setEvento(XmlNfeUtil.xmlToObject(assinado, TEnvEventoEpec.class).getEvento().get(0));
-        procEvento.setRetEvento(retorno.getRetEvento().get(0));
+        procEvento.setEvento(eventoDoRetorno(XmlNfeUtil.xmlToObject(assinado, TEnvEventoEpec.class).getEvento(), retorno));
+        procEvento.setRetEvento(retorno);
         procEvento.setVersao(ConstantesUtil.VERSAO.EVENTO_EPEC);
 
         return XmlNfeUtil.objectToXml(procEvento, config.getEncode());
+    }
+
+    /** Evento do lote que corresponde ao retorno, pela chave da nota. */
+    private static TEventoEpec eventoDoRetorno(List<TEventoEpec> eventos, TRetEventoEpec retorno) throws NfeException {
+        TRetEventoEpec.InfEvento infRetorno = retorno.getInfEvento();
+        return EventoLoteUtil.eventoDoRetorno(eventos,
+                evento -> evento.getInfEvento().getChNFe().equals(infRetorno.getChNFe()),
+                infRetorno.getChNFe());
     }
 
 }

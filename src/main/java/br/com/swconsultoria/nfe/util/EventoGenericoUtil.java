@@ -17,6 +17,7 @@ import org.w3c.dom.NodeList;
 
 import javax.xml.bind.JAXBException;
 import javax.xml.namespace.QName;
+import java.util.List;
 
 public class EventoGenericoUtil {
 
@@ -125,10 +126,10 @@ public class EventoGenericoUtil {
      *
      * @param config
      * @param enviEvento
-     * @param retorno
+     * @param retorno retorno de um dos eventos do lote
      * @return
      * @throws JAXBException
-     * @throws NfeException
+     * @throws NfeException se o lote tem mais de um evento e não dá para saber qual é o do retorno
      */
     public static String criaProcEventoGenerico(ConfiguracoesNfe config, TEnvEventoGenerico enviEvento, TRetEventoGenerico retorno) throws JAXBException, NfeException {
 
@@ -141,10 +142,20 @@ public class EventoGenericoUtil {
 
         TProcEventoGenerico procEvento = new TProcEventoGenerico();
         procEvento.setVersao(ConstantesUtil.VERSAO.EVENTO_GENERICO);
-        procEvento.setEvento(XmlNfeUtil.xmlToObject(assinado, TEnvEventoGenerico.class).getEvento().get(0));
+        procEvento.setEvento(eventoDoRetorno(XmlNfeUtil.xmlToObject(assinado, TEnvEventoGenerico.class).getEvento(), retorno));
         procEvento.setRetEvento(retorno);
 
         return XmlNfeUtil.objectToXml(procEvento, config.getEncode());
+    }
+
+    /** Evento do lote que corresponde ao retorno: a mesma nota pode ter eventos de tipos ou sequências diferentes. */
+    private static TEventoGenerico eventoDoRetorno(List<TEventoGenerico> eventos, TRetEventoGenerico retorno) throws NfeException {
+        TRetEventoGenerico.InfEvento infRetorno = retorno.getInfEvento();
+        return EventoLoteUtil.eventoDoRetorno(eventos,
+                evento -> evento.getInfEvento().getChNFe().equals(infRetorno.getChNFe())
+                        && EventoLoteUtil.igualSeInformado(infRetorno.getTpEvento(), evento.getInfEvento().getTpEvento())
+                        && EventoLoteUtil.mesmaSequencia(infRetorno.getNSeqEvento(), evento.getInfEvento().getNSeqEvento()),
+                infRetorno.getChNFe());
     }
 
 }
