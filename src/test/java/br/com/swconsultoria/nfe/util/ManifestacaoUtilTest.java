@@ -8,6 +8,8 @@ import br.com.swconsultoria.nfe.dom.enuns.ManifestacaoEnum;
 import br.com.swconsultoria.nfe.exception.NfeException;
 import br.com.swconsultoria.nfe.schemas_eventos.TEnvEventoManifestacao;
 import br.com.swconsultoria.nfe.schemas_eventos.TEventoManifestacao;
+import br.com.swconsultoria.nfe.schemas_eventos.TProcEventoManifestacao;
+import br.com.swconsultoria.nfe.schemas_eventos.TRetEventoManifestacao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ManifestacaoUtilTest {
 
     private static final String CHAVE = "52230309158456000159550010000731791567812345";
+    private static final String OUTRA_CHAVE = "52230309158456000159550010000731801567812340";
     private static final String CNPJ  = "09158456000159";
 
     private ConfiguracoesNfe config;
@@ -118,5 +121,66 @@ class ManifestacaoUtilTest {
         TEnvEventoManifestacao resultado = ManifestacaoUtil.montaManifestacao(
                 novoEvento(ManifestacaoEnum.CONFIRMACAO_DA_OPERACAO), config);
         assertEquals(CHAVE, resultado.getEvento().get(0).getInfEvento().getChNFe());
+    }
+
+    @Test
+    void criaProcEventoManifestacao_lote_usaEventoDaNotaEDoTipoDoRetorno() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TEnvEventoManifestacao lote = loteComTresManifestacoes();
+
+        // a sequencia do retorno pode vir como "1" ou "01"
+        String[][] retornos = {{CHAVE, "210210", "1"}, {CHAVE, "210200", "01"}, {OUTRA_CHAVE, "210200", "1"}};
+        for (String[] esperado : retornos) {
+            String xml = ManifestacaoUtil.criaProcEventoManifestacao(config, lote, retornoDa(esperado[0], esperado[1], esperado[2]));
+            TProcEventoManifestacao proc = XmlNfeUtil.xmlToObject(xml, TProcEventoManifestacao.class);
+
+            assertEquals(esperado[0], proc.getEvento().getInfEvento().getChNFe());
+            assertEquals(esperado[1], proc.getEvento().getInfEvento().getTpEvento());
+            assertEquals(esperado[0], proc.getRetEvento().getInfEvento().getChNFe());
+            assertTrue(ProcEventoLoteApoio.assinaturaValida(xml));
+        }
+    }
+
+    @Test
+    void criaProcEventoManifestacao_retornoQueNaoIdentificaOEvento_lancaExcecao() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TEnvEventoManifestacao lote = loteComTresManifestacoes();
+
+        assertThrows(NfeException.class, () -> ManifestacaoUtil.criaProcEventoManifestacao(config, lote, retornoDa(null, "210210", "1")));
+        assertThrows(NfeException.class, () -> ManifestacaoUtil.criaProcEventoManifestacao(config, lote, retornoDa(CHAVE, null, "1")),
+                "duas manifestacoes da mesma nota e retorno sem o tipo");
+    }
+
+    @Test
+    void criaProcEventoManifestacao_eventoUnico_naoSaiSemOEvento() throws Exception {
+        config = ProcEventoLoteApoio.configComCertificado();
+        TEnvEventoManifestacao envio = ManifestacaoUtil.montaManifestacao(novoEvento(ManifestacaoEnum.CIENCIA_DA_OPERACAO), config);
+
+        TProcEventoManifestacao proc = XmlNfeUtil.xmlToObject(
+                ManifestacaoUtil.criaProcEventoManifestacao(config, envio, retornoDa(null, null, null)), TProcEventoManifestacao.class);
+
+        assertNotNull(proc.getEvento());
+        assertEquals(CHAVE, proc.getEvento().getInfEvento().getChNFe());
+    }
+
+    /** Ciencia e confirmacao da mesma nota, e confirmacao de outra. */
+    private TEnvEventoManifestacao loteComTresManifestacoes() throws NfeException {
+        Evento outraNota = novoEvento(ManifestacaoEnum.CONFIRMACAO_DA_OPERACAO);
+        outraNota.setChave(OUTRA_CHAVE);
+        List<Evento> lista = new ArrayList<>();
+        lista.add(novoEvento(ManifestacaoEnum.CIENCIA_DA_OPERACAO));
+        lista.add(novoEvento(ManifestacaoEnum.CONFIRMACAO_DA_OPERACAO));
+        lista.add(outraNota);
+        return ManifestacaoUtil.montaManifestacao(lista, config);
+    }
+
+    private static TRetEventoManifestacao retornoDa(String chave, String tpEvento, String sequencia) {
+        TRetEventoManifestacao.InfEvento infEvento = new TRetEventoManifestacao.InfEvento();
+        infEvento.setChNFe(chave);
+        infEvento.setTpEvento(tpEvento);
+        infEvento.setNSeqEvento(sequencia);
+        TRetEventoManifestacao retorno = new TRetEventoManifestacao();
+        retorno.setInfEvento(infEvento);
+        return retorno;
     }
 }

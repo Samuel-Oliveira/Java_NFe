@@ -38,4 +38,13 @@ class EventoLoteUtil {
         return doRetorno == null || doRetorno.equals(doEvento);
     }
 
+    /** Como {@link #igualSeInformado}, sem diferenciar "01" de "1": o schema de alguns eventos aceita as duas formas. */
+    static boolean mesmaSequencia(String doRetorno, String doEvento) {
+        return doRetorno == null || semZeroAEsquerda(doRetorno).equals(semZeroAEsquerda(doEvento));
+    }
+
+    private static String semZeroAEsquerda(String sequencia) {
+        return sequencia.replaceFirst("^0+(?=.)", "");
+    }
+
 }

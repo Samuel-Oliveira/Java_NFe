@@ -154,7 +154,7 @@ public class EventoGenericoUtil {
         return EventoLoteUtil.eventoDoRetorno(eventos,
                 evento -> evento.getInfEvento().getChNFe().equals(infRetorno.getChNFe())
                         && EventoLoteUtil.igualSeInformado(infRetorno.getTpEvento(), evento.getInfEvento().getTpEvento())
-                        && EventoLoteUtil.igualSeInformado(infRetorno.getNSeqEvento(), evento.getInfEvento().getNSeqEvento()),
+                        && EventoLoteUtil.mesmaSequencia(infRetorno.getNSeqEvento(), evento.getInfEvento().getNSeqEvento()),
                 infRetorno.getChNFe());
     }
 
