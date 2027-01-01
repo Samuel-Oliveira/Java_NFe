@@ -378,6 +378,10 @@ public class IbsCbsUtil {
      * Se a nota referenciada saiu com alíquota diferente da padrão do ano dela, como as de
      * 2026 usadas em janeiro ou fevereiro de 2027, informe-a pelos setters, que prevalecem.
      *
+     * A referência permanece até a próxima chamada deste método: {@link #setDhEmi(String)} e
+     * {@link #setAnoEmissao(int)} não a limpam. Use uma instância por nota, porque os totais
+     * também se acumulam nela.
+     *
      * @param infNFe            a nota em montagem, de onde saem o dhEmi e a finalidade
      * @param dhEmiReferenciada ide/dhEmi da nota referenciada, no formato TDateTimeUTC
      * @throws NfeException se a infNFe não tiver o ide e o dhEmi, ou se a finalidade usar a
@@ -644,7 +648,9 @@ public class IbsCbsUtil {
     /**
      * Percentual redutor da compra governamental, o mesmo de ide/gCompraGov/pRedutor. Em
      * 2027 é 39,7 (Ato Conjunto RFB/CGIBS 29/2026, art. 6º). Informe a alíquota sem o
-     * redutor, que é aplicado aqui.
+     * redutor, que é aplicado aqui. Sem esta chamada o redutor é zero; fora do formato
+     * (vírgula decimal, por exemplo), o {@link #montaImpostosDet(String, TNFe.InfNFe.Det)}
+     * lança NfeException.
      */
     public void setPRedutorCompraGov(String pRedutorCompraGov) {
         this.pRedutorCompraGov = pRedutorCompraGov;
@@ -738,6 +744,7 @@ public class IbsCbsUtil {
     public TTribNFe montaImpostosDet(String cclassTrib, TNFe.InfNFe.Det det, String cclassTribRegular) throws NfeException {
         filtraCClasstrib(cclassTrib, cclassTribRegular);
         validaClassTrib(cclassTrib);
+        validaRedutorCompraGov();
         calcularBaseCalculoIBSCBS(det);
 
         TTribNFe ibsCbs = new TTribNFe();
@@ -1242,6 +1249,19 @@ public class IbsCbsUtil {
         }
     }
 
+    /** O redutor decide o imposto: fora do formato, para aqui em vez de virar zero. */
+    private void validaRedutorCompraGov() throws NfeException {
+        if (!compraGov() || pRedutorCompraGov == null) {
+            return;
+        }
+        try {
+            new BigDecimal(pRedutorCompraGov.trim());
+        } catch (NumberFormatException e) {
+            throw new NfeException("pRedutor da compra governamental invalido: '" + pRedutorCompraGov
+                    + "'. Use ponto decimal, ex.: 39.7000", e);
+        }
+    }
+
     private boolean compraGov() {
         return Boolean.TRUE.equals(classTribIbsCbs.getIndCompraGov())
                 || (tpEnteGov != null && !tpEnteGov.trim().isEmpty());
@@ -1457,9 +1477,9 @@ public class IbsCbsUtil {
      */
     private BigDecimal aliquotaEfetiva(BigDecimal percentualReducao, BigDecimal aliqOriginal) {
         BigDecimal efetiva = aliqOriginal.multiply(BigDecimal.ONE.subtract(percentualReducao.movePointLeft(2)));
-        if (compraGov()) {
+        if (compraGov() && pRedutorCompraGov != null) {
             efetiva = efetiva.multiply(BigDecimal.ONE.subtract(
-                    ObjetoUtil.getBigDecimalOrZero(pRedutorCompraGov).movePointLeft(2)));
+                    new BigDecimal(pRedutorCompraGov.trim()).movePointLeft(2)));
         }
         return efetiva.setScale(4, RoundingMode.HALF_UP);
     }
@@ -1521,6 +1541,11 @@ public class IbsCbsUtil {
      *
      * A data decide, e precisa ser a do dhEmi da nota: informe por {@link #setDhEmi(String)}.
      * Com {@link #setAnoEmissao(int)}, 2027 inteiro conta como depois do início da cobrança.
+     *
+     * Com o vItem em todos os itens, o mais seguro é somá-los, que é o que a W60-10 confere.
+     * Este método só coincide com a soma se todo item com IS passou pelo montaImpostosDet,
+     * se o IBS/CBS devolvido não foi alterado depois e se não há internação da ZFM (nDPI),
+     * em que o vII sai do vNF mas não do vItem.
      */
     public BigDecimal calculaVnfTot(String vnf) {
         BigDecimal total = new BigDecimal(vnf);
@@ -1776,6 +1801,10 @@ public class IbsCbsUtil {
      * ela, o item tem uma aliquota somada, e as parcelas arredondadas nao somam exatamente
      * ela: a diferenca fica com o tributo do ente comprador, senao passaria da tolerancia em
      * item de valor alto.
+     *
+     * Excecao: na compra da Uniao, com pRedIBS diferente do pRedCBS, a soma nao fecha, porque
+     * o item tem uma reducao so. A NT nao trata o caso, que hoje nao ocorre em NF-e: o unico
+     * cClassTrib assim (200025) nao e permitido no modelo.
      */
     private TTribCompraGov criarGTribCompraGov(TCIBSNFe.GIBSUF gIBSUF, TCIBSNFe.GIBSMun gIBSMun,
                                                TCIBSNFe.GCBS gCBS) {
