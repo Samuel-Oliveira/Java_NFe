@@ -12,6 +12,7 @@ import lombok.NonNull;
 import javax.xml.bind.JAXBElement;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.*;
@@ -35,8 +36,8 @@ public class IbsCbsUtil {
     private static final String TOTAL_CBS_MONO_RET = "TOTAL_CBS_MONO_RET";
     private static final String TOTAL_IBS_EST_CRED = "TOTAL_IBS_EST_CRED";
     private static final String TOTAL_CBS_EST_CRED = "TOTAL_CBS_EST_CRED";
-    private static final BigDecimal CEM = BigDecimal.valueOf(100);
-    private static final int SCALE_5 = 5;
+    private static final String TOTAL_IBS_CRED_PRES = "TOTAL_IBS_CRED_PRES";
+    private static final String TOTAL_CBS_CRED_PRES = "TOTAL_CBS_CRED_PRES";
 
     private final List<CstDTO> listaCstIbsCbs;
     private final DocumentoEnum documento;
@@ -47,9 +48,29 @@ public class IbsCbsUtil {
     private ClassificacaoTributariaDTO classTribIbsCbsTribRegular;
     private CstDTO cstIbsCbsTribRegular;
 
-    private BigDecimal pAliqIbsUf = new BigDecimal("0.1");
-    private BigDecimal pAliqIbsMun = BigDecimal.ZERO;
-    private BigDecimal pAliqCbs = new BigDecimal("0.9");
+    /** Alíquotas do teste de 2026 (LC 214/2025, art. 343). */
+    private static final BigDecimal ALIQ_IBS_UF_2026 = new BigDecimal("0.1");
+    private static final BigDecimal ALIQ_IBS_MUN_2026 = BigDecimal.ZERO;
+    private static final BigDecimal ALIQ_CBS_2026 = new BigDecimal("0.9");
+
+    /** Alíquotas de 2027 (Ato Conjunto RFB/CGIBS 29/2026, arts. 3º e 4º). */
+    private static final BigDecimal ALIQ_IBS_UF_2027 = new BigDecimal("0.05");
+    private static final BigDecimal ALIQ_IBS_MUN_2027 = new BigDecimal("0.05");
+    private static final BigDecimal ALIQ_CBS_2027 = new BigDecimal("10.4");
+
+    /** Último ano das alíquotas de teste. */
+    private static final int ULTIMO_ANO_ALIQUOTAS_DE_TESTE = 2026;
+
+    /**
+     * Alíquotas do regime regular. Enquanto o integrador não informar a sua, cada uma
+     * segue o ano da emissão: ver {@link #aplicaAliquotasDoAno()}.
+     */
+    private BigDecimal pAliqIbsUf;
+    private BigDecimal pAliqIbsMun;
+    private BigDecimal pAliqCbs;
+    private boolean pAliqIbsUfInformada = false;
+    private boolean pAliqIbsMunInformada = false;
+    private boolean pAliqCbsInformada = false;
     private BigDecimal pAliqDiferimento = BigDecimal.ZERO;
     private BigDecimal baseCalculo = BigDecimal.ZERO;
 
@@ -84,15 +105,27 @@ public class IbsCbsUtil {
      */
     private String tpCredPresIBSZFM = null;
 
+    /** tpEnteGov (BB02) dos entes que ficam com todo o tributo da propria compra. */
+    private static final String ENTE_UNIAO = "1";
+    private static final String ENTE_ESTADO = "2";
+    private static final String ENTE_DISTRITO_FEDERAL = "3";
+    private static final String ENTE_MUNICIPIO = "4";
+
     /**
-     * Tipo de ente governamental (TEnteGov) para gTribCompraGov.
-     * Exigido quando IndCompraGov=true.
+     * Ultimo ano das regras de transicao da compra governamental (NT 2025.002-RTC, UB18-20,
+     * UB37-20 e UB56-20 Excecao 6, todas para ano menor que 2029).
+     */
+    private static final int ULTIMO_ANO_DESTINACAO_TRANSICAO = 2028;
+
+    /**
+     * Tipo de ente governamental (TEnteGov), o mesmo de ide/gCompraGov/tpEnteGov.
+     * Informado, a operação é tratada como compra governamental.
      */
     private String tpEnteGov = null;
 
     /**
-     * Percentual redutor para gTribCompraGov (TDec_0302_04RTC).
-     * Exigido quando IndCompraGov=true.
+     * Percentual redutor da compra governamental, o mesmo de ide/gCompraGov/pRedutor.
+     * Reduz a alíquota efetiva (gRed/pAliqEfet) e a do gTribCompraGov.
      */
     private String pRedutorCompraGov = "0.0000";
 
@@ -103,7 +136,10 @@ public class IbsCbsUtil {
     private String tpOperGov = null;
 
     /**
-     * Ano da emissão, que determina a modalidade dos grupos de monofasia.
+     * Data da emissão. O ano determina a modalidade dos grupos de monofasia e as
+     * alíquotas padrão; a data, se os tributos entram no vNFTot
+     * (ver {@link #calculaVnfTot(String)}).
+     *
      * A NT 2025.002-RTC define a transição em função do ano, e não do produto ou do
      * cClassTrib (regras UB85a-10/20 para o IBS e UB95a-10/20 para a CBS):
      *
@@ -122,11 +158,20 @@ public class IbsCbsUtil {
      * SEFAZ valida. Verificado em homologação da SEFAZ-GO: uma nota com dhEmi em 2026
      * e grupos montados para 2027 é rejeitada com cStat 1259, e para 2029 com 1219.
      * Prefira {@link #setDhEmi(String)} ou os construtores que recebem o dhEmi: assim
-     * o ano sai do próprio campo que vai no XML e não tem como divergir dele. O padrão
-     * é o ano corrente, correto só enquanto a nota é montada no mesmo ano em que é
+     * a data sai do próprio campo que vai no XML e não tem como divergir dele. O padrão
+     * é a data corrente, correta só enquanto a nota é montada no mesmo dia em que é
      * emitida — uma nota de 31/12 montada em 01/01 sai com o ano errado.
      */
-    private int anoEmissao = java.time.LocalDate.now().getYear();
+    private LocalDate dataEmissao = LocalDate.now();
+
+    /**
+     * Data de emissão da nota referenciada, quando a finalidade manda repetir a tributação
+     * dela. Nula nas demais. Ver {@link #setDhEmiReferenciada(TNFe.InfNFe, String)}.
+     */
+    private LocalDate dataReferenciada = null;
+
+    /** A CBS monofásica também segue a nota referenciada (exceções de UB95a-20 e UB100-10). */
+    private boolean cbsMonoSegueReferenciada = false;
 
     /** Ultimo ano em que o IBS monofasico e ad valorem (NT 2025.002-RTC, UB85a-10/20). */
     private static final int ULTIMO_ANO_IBS_AD_VALOREM = 2028;
@@ -135,10 +180,12 @@ public class IbsCbsUtil {
     private static final int ULTIMO_ANO_CBS_AD_VALOREM = 2026;
 
     /**
-     * Ultimo ano em que IBS, CBS, IS e os totais monofasicos nao entram no total do
-     * item nem no da nota (NT 2025.002-RTC, VB01-10 Excecao 1).
+     * Inicio da cobranca: antes desta data IBS, CBS, IS e os totais monofasicos nao
+     * entram no total da nota. A VB01-10 (Excecao 1) da NT 2025.002-RTC cita so 2025 e
+     * 2026, mas a v1.62 registra o adiamento para 01/03/2027 (Ato Conjunto RFB/CGIBS
+     * 30/2026) e diz que ate 28/02/2027 IBS e CBS nao compoem o valor a pagar.
      */
-    private static final int ULTIMO_ANO_SEM_TRIBUTO_NO_TOTAL = 2026;
+    private static final LocalDate INICIO_COBRANCA = LocalDate.of(2027, 3, 1);
 
     /**
      * Percentual obrigatório de biocombustível na mistura (pBioObrig), da tabela
@@ -231,14 +278,46 @@ public class IbsCbsUtil {
      * Ano de emissão informado direto. Use quando não tiver o dhEmi em mãos; havendo
      * o dhEmi, {@link #setDhEmi(String)} é mais seguro, porque não deixa o ano
      * divergir do documento.
+     *
+     * Só o ano não diz se a nota é anterior a 01/03/2027, quando começa a cobrança:
+     * com {@code setAnoEmissao(2027)} o {@link #calculaVnfTot(String)} soma os tributos.
+     * Para nota de janeiro ou fevereiro de 2027, use {@link #setDhEmi(String)}.
      */
     public void setAnoEmissao(int anoEmissao) {
-        this.anoEmissao = anoEmissao;
+        // fim do ano: sem o mes, 2027 conta como depois do inicio da cobranca
+        setDataEmissao(LocalDate.of(anoEmissao, 12, 31));
+    }
+
+    private void setDataEmissao(LocalDate dataEmissao) {
+        this.dataEmissao = dataEmissao;
+        aplicaAliquotasDoAno();
     }
 
     /**
-     * Deriva o ano de emissão do dhEmi da própria nota, que é o campo pelo qual a
-     * SEFAZ valida a modalidade da monofasia e o conteúdo do vNFTot.
+     * Alíquotas padrão do ano da emissão, só para as que o integrador não informou: até
+     * 2026 as de teste (CBS 0,9, IBS UF 0,1 e IBS Mun 0); de 2027 em diante as de 2027
+     * (CBS 10,4, IBS UF 0,05 e IBS Mun 0,05). De 1º/01 a 28/02/2027 a SEFAZ aceita os
+     * dois conjuntos, e a orientação da RFB e do CGIBS é destacar as de 2027.
+     *
+     * As de 2028 em diante ainda dependem de ato próprio: informe pelos setters quando
+     * forem publicadas.
+     */
+    private void aplicaAliquotasDoAno() {
+        boolean deTeste = dataDasAliquotas().getYear() <= ULTIMO_ANO_ALIQUOTAS_DE_TESTE;
+        if (!pAliqIbsUfInformada) {
+            pAliqIbsUf = deTeste ? ALIQ_IBS_UF_2026 : ALIQ_IBS_UF_2027;
+        }
+        if (!pAliqIbsMunInformada) {
+            pAliqIbsMun = deTeste ? ALIQ_IBS_MUN_2026 : ALIQ_IBS_MUN_2027;
+        }
+        if (!pAliqCbsInformada) {
+            pAliqCbs = deTeste ? ALIQ_CBS_2026 : ALIQ_CBS_2027;
+        }
+    }
+
+    /**
+     * Deriva a data de emissão do dhEmi da própria nota, que é o campo pelo qual a
+     * SEFAZ valida a modalidade da monofasia, as alíquotas e o conteúdo do vNFTot.
      *
      * Tendo a infNFe em mãos, prefira {@link #setDhEmi(TNFe.InfNFe)}, que lê o campo
      * aqui dentro e não deixa passar uma data que não seja a do documento.
@@ -251,7 +330,7 @@ public class IbsCbsUtil {
      *                      ano decide valor emitido em documento fiscal
      */
     public void setDhEmi(String dhEmi) throws NfeException {
-        this.anoEmissao = extraiAnoEmissao(dhEmi);
+        setDataEmissao(extraiDataEmissao(dhEmi));
     }
 
     /**
@@ -269,7 +348,75 @@ public class IbsCbsUtil {
      *                      estiver no formato TDateTimeUTC do Schema
      */
     public void setDhEmi(TNFe.InfNFe infNFe) throws NfeException {
-        this.anoEmissao = extraiAnoEmissao(dhEmiDe(infNFe));
+        setDataEmissao(extraiDataEmissao(dhEmiDe(infNFe)));
+    }
+
+    /**
+     * Para devolução, nota complementar e os retornos: a tributação repete a da nota
+     * referenciada, e não a vigente no dia. Chame com a infNFe já com o ide preenchido,
+     * antes do {@link #montaImpostosDet(String, TNFe.InfNFe.Det)}. Se cada item referencia
+     * uma nota (DFeReferenciado), chame de novo antes de cada item.
+     *
+     * A finalidade é lida do ide. A data da nota referenciada passa a valer nestas, que a
+     * NT 2025.002-RTC dispensa da alíquota vigente (UB18-10, UB18-20, UB37-10, UB37-20 e
+     * UB56-20, Exceção 2):
+     *
+     * <pre>
+     * finNFe 2  complementar
+     * finNFe 4  devolução de mercadoria
+     * finNFe 5  nota de crédito, tpNFCredito 01, 03, 04 e 06
+     * finNFe 6  nota de débito, tpNFDebito 04 e 09
+     * </pre>
+     *
+     * Nas demais a data é ignorada, porque a NT exige a alíquota vigente na emissão.
+     *
+     * Seguem a nota referenciada as alíquotas padrão, a destinação da compra governamental
+     * e a modalidade da CBS monofásica, que a NT só dispensa em finNFe 2 e 4, tpNFCredito 03
+     * e 06 e tpNFDebito 09 (UB95a-20 e UB100-10). O {@link #calculaVnfTot(String)} continua
+     * pela emissão desta nota, que é o que a VB01-10 usa.
+     *
+     * Se a nota referenciada saiu com alíquota diferente da padrão do ano dela, como as de
+     * 2026 usadas em janeiro ou fevereiro de 2027, informe-a pelos setters, que prevalecem.
+     *
+     * @param infNFe            a nota em montagem, de onde saem o dhEmi e a finalidade
+     * @param dhEmiReferenciada ide/dhEmi da nota referenciada, no formato TDateTimeUTC
+     * @throws NfeException se a infNFe não tiver o ide e o dhEmi, ou se a finalidade usar a
+     *                      nota referenciada e a data dela for nula ou estiver fora do formato
+     */
+    public void setDhEmiReferenciada(TNFe.InfNFe infNFe, String dhEmiReferenciada) throws NfeException {
+        LocalDate emissao = extraiDataEmissao(dhEmiDe(infNFe));
+        TNFe.InfNFe.Ide ide = infNFe.getIde();
+        boolean segue = repeteTributacaoDaReferenciada(ide);
+        if (segue && (dhEmiReferenciada == null || dhEmiReferenciada.trim().isEmpty())) {
+            throw new NfeException("dhEmi da nota referenciada nao informado: "
+                    + "a finalidade desta nota repete a tributacao da nota de origem");
+        }
+        dataReferenciada = segue ? extraiDataEmissao(dhEmiReferenciada) : null;
+        cbsMonoSegueReferenciada = segue && repeteCbsMonoDaReferenciada(ide);
+        setDataEmissao(emissao);
+    }
+
+    private static boolean repeteTributacaoDaReferenciada(TNFe.InfNFe.Ide ide) {
+        return repeteCbsMonoDaReferenciada(ide)
+                || notaDeCredito(ide, "01") || notaDeCredito(ide, "04") || notaDeDebito(ide, "04");
+    }
+
+    private static boolean repeteCbsMonoDaReferenciada(TNFe.InfNFe.Ide ide) {
+        return "2".equals(ide.getFinNFe()) || "4".equals(ide.getFinNFe())
+                || notaDeCredito(ide, "03") || notaDeCredito(ide, "06") || notaDeDebito(ide, "09");
+    }
+
+    private static boolean notaDeCredito(TNFe.InfNFe.Ide ide, String tipo) {
+        return "5".equals(ide.getFinNFe()) && tipo.equals(ide.getTpNFCredito());
+    }
+
+    private static boolean notaDeDebito(TNFe.InfNFe.Ide ide, String tipo) {
+        return "6".equals(ide.getFinNFe()) && tipo.equals(ide.getTpNFDebito());
+    }
+
+    /** A data que define a tributação: a da nota referenciada, se houver, ou a da emissão. */
+    private LocalDate dataDasAliquotas() {
+        return dataReferenciada != null ? dataReferenciada : dataEmissao;
     }
 
     /**
@@ -300,14 +447,14 @@ public class IbsCbsUtil {
             "20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([+-](0[0-9]|1[01]):00|[+]12:00)");
 
     /**
-     * O Schema exige o deslocamento de fuso no dhEmi (TDateTimeUTC), por isso o ano é
-     * o do próprio campo: o valor é lido como {@link OffsetDateTime}, e não convertido
-     * para o fuso local, que mudaria o ano de uma emissão perto da virada.
+     * O Schema exige o deslocamento de fuso no dhEmi (TDateTimeUTC), por isso a data é
+     * a do próprio campo: o valor é lido como {@link OffsetDateTime}, e não convertido
+     * para o fuso local, que mudaria o dia de uma emissão perto da virada.
      *
      * Espaço em branco nas pontas é tolerado, embora o Schema não o aceite, porque não
-     * muda o ano e o campo costuma vir de leitura de arquivo.
+     * muda a data e o campo costuma vir de leitura de arquivo.
      */
-    private static int extraiAnoEmissao(String dhEmi) throws NfeException {
+    private static LocalDate extraiDataEmissao(String dhEmi) throws NfeException {
         if (dhEmi == null || dhEmi.trim().isEmpty()) {
             throw new NfeException("dhEmi nao informado: passe o valor de ide/dhEmi "
                     + "ou use setAnoEmissao para informar o ano direto");
@@ -317,7 +464,7 @@ public class IbsCbsUtil {
             throw new NfeException(mensagemFormato(dhEmi));
         }
         try {
-            return OffsetDateTime.parse(valor).getYear();
+            return OffsetDateTime.parse(valor).toLocalDate();
         } catch (DateTimeParseException e) {
             throw new NfeException(mensagemFormato(dhEmi), e);
         }
@@ -334,12 +481,16 @@ public class IbsCbsUtil {
 
     /** No ano informado o IBS monofasico e ad valorem (ate 2028) ou ad rem (de 2029). */
     private boolean ibsAdValorem() {
-        return anoEmissao <= ULTIMO_ANO_IBS_AD_VALOREM;
+        return dataEmissao.getYear() <= ULTIMO_ANO_IBS_AD_VALOREM;
     }
 
-    /** No ano informado a CBS monofasica e ad valorem (ate 2026) ou ad rem (de 2027). */
+    /**
+     * No ano informado a CBS monofasica e ad valorem (ate 2026) ou ad rem (de 2027). So ela
+     * pode seguir a nota referenciada: as regras do IBS (UB85a-10/20) nao tem essa excecao.
+     */
     private boolean cbsAdValorem() {
-        return anoEmissao <= ULTIMO_ANO_CBS_AD_VALOREM;
+        LocalDate data = cbsMonoSegueReferenciada ? dataDasAliquotas() : dataEmissao;
+        return data.getYear() <= ULTIMO_ANO_CBS_AD_VALOREM;
     }
 
     public void setAdRemIBS(BigDecimal adRemIBS) {
@@ -410,16 +561,22 @@ public class IbsCbsUtil {
         this.adRemCBSBioComb = adRemCBSBioComb;
     }
 
+    /** Alíquota do IBS Estadual, em percentual. Prevalece sobre a padrão do ano da emissão. */
     public void setpAliqIbsUf(BigDecimal pAliqIbsUf) {
         this.pAliqIbsUf = pAliqIbsUf;
+        this.pAliqIbsUfInformada = true;
     }
 
+    /** Alíquota do IBS Municipal, em percentual. Prevalece sobre a padrão do ano da emissão. */
     public void setpAliqIbsMun(BigDecimal pAliqIbsMun) {
         this.pAliqIbsMun = pAliqIbsMun;
+        this.pAliqIbsMunInformada = true;
     }
 
+    /** Alíquota da CBS, em percentual. Prevalece sobre a padrão do ano da emissão. */
     public void setpAliqCbs(BigDecimal pAliqCbs) {
         this.pAliqCbs = pAliqCbs;
+        this.pAliqCbsInformada = true;
     }
 
     public void setpAliqDiferimento(BigDecimal pAliqDiferimento) {
@@ -463,14 +620,31 @@ public class IbsCbsUtil {
     }
 
     /**
-     * Tipo de ente governamental (TEnteGov) para gTribCompraGov, tabela SEFAZ.
+     * Tipo de ente governamental (TEnteGov), o mesmo de ide/gCompraGov/tpEnteGov: 1-União,
+     * 2-Estado, 3-Distrito Federal, 4-Município. Informado, a operação é tratada como compra
+     * governamental, mesmo sem o IndCompraGov, que a SEFAZ não publica na tabela.
+     *
+     * Nas notas emitidas de 01/03/2027 a 2028 o tributo vai para o ente que compra (LC
+     * 214/2025, art. 473; NT 2025.002-RTC, UB18-20, UB37-20 e UB56-20 Exceção 6):
+     *
+     * <pre>
+     * Ente                  pIBSUF      pIBSMun     pCBS
+     * 1-União               0           0           CBS + UF + Mun
+     * 2-Estado e 3-DF       UF + Mun    0           CBS
+     * 4-Município           0           UF + Mun    CBS
+     * </pre>
+     *
+     * Informe as alíquotas normais: a soma é feita aqui. Consórcio público (5) e Comitê
+     * Gestor do IBS (6) não têm destinação, só o redutor.
      */
     public void setTpEnteGov(String tpEnteGov) {
         this.tpEnteGov = tpEnteGov;
     }
 
     /**
-     * Percentual redutor de gTribCompraGov (TDec_0302_04RTC).
+     * Percentual redutor da compra governamental, o mesmo de ide/gCompraGov/pRedutor. Em
+     * 2027 é 39,7 (Ato Conjunto RFB/CGIBS 29/2026, art. 6º). Informe a alíquota sem o
+     * redutor, que é aplicado aqui.
      */
     public void setPRedutorCompraGov(String pRedutorCompraGov) {
         this.pRedutorCompraGov = pRedutorCompraGov;
@@ -536,6 +710,7 @@ public class IbsCbsUtil {
     }
 
     private void inicializarTotais() {
+        aplicaAliquotasDoAno();
         mapTotais.put(TOTAL_BC_IBS_CBS, BigDecimal.ZERO);
         mapTotais.put(TOTAL_IBS_UF, BigDecimal.ZERO);
         mapTotais.put(TOTAL_IBS_MUN, BigDecimal.ZERO);
@@ -552,6 +727,8 @@ public class IbsCbsUtil {
         mapTotais.put(TOTAL_CBS_MONO_RET, BigDecimal.ZERO);
         mapTotais.put(TOTAL_IBS_EST_CRED, BigDecimal.ZERO);
         mapTotais.put(TOTAL_CBS_EST_CRED, BigDecimal.ZERO);
+        mapTotais.put(TOTAL_IBS_CRED_PRES, BigDecimal.ZERO);
+        mapTotais.put(TOTAL_CBS_CRED_PRES, BigDecimal.ZERO);
     }
 
     public TTribNFe montaImpostosDet(String cclassTrib, TNFe.InfNFe.Det det) throws NfeException {
@@ -668,8 +845,8 @@ public class IbsCbsUtil {
             return ObjetoUtil.getOrZero(qBCBioComb);
         }
 
-        BigDecimal pBio = new BigDecimal(det.getProd().getComb().getPBio()).divide(CEM, SCALE_5, RoundingMode.HALF_UP);
-        BigDecimal obrig = pBioObrig.divide(CEM, SCALE_5, RoundingMode.HALF_UP);
+        BigDecimal pBio = new BigDecimal(det.getProd().getComb().getPBio()).movePointLeft(2);
+        BigDecimal obrig = pBioObrig.movePointLeft(2);
         BigDecimal divisor = BigDecimal.ONE.subtract(obrig);
         if (divisor.signum() == 0) {
             return ObjetoUtil.getOrZero(qBCBioComb);
@@ -691,8 +868,8 @@ public class IbsCbsUtil {
 
     /** Valor ad valorem: base multiplicada pela aliquota percentual. */
     private BigDecimal valorAdValorem(BigDecimal base, BigDecimal aliquotaPercentual) {
-        return base.multiply(ObjetoUtil.getOrZero(aliquotaPercentual)
-                .divide(CEM, SCALE_5, RoundingMode.HALF_UP)).setScale(2, RoundingMode.HALF_UP);
+        return base.multiply(ObjetoUtil.getOrZero(aliquotaPercentual).movePointLeft(2))
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     private BigDecimal aliqRetenIBSAdRem() {
@@ -999,8 +1176,8 @@ public class IbsCbsUtil {
             gIBSCBS.setGTribRegular(criarGTribRegular());
         }
 
-        if (Boolean.TRUE.equals(classTribIbsCbs.getIndCompraGov())) {
-            gIBSCBS.setGTribCompraGov(criarGTribCompraGov());
+        if (compraGov()) {
+            gIBSCBS.setGTribCompraGov(criarGTribCompraGov(gIBSUF, gIBSMun, gCBS));
         }
 
         atualizarTotais(gIBSUF, gIBSMun, gCBS);
@@ -1065,9 +1242,59 @@ public class IbsCbsUtil {
         }
     }
 
+    private boolean compraGov() {
+        return Boolean.TRUE.equals(classTribIbsCbs.getIndCompraGov())
+                || (tpEnteGov != null && !tpEnteGov.trim().isEmpty());
+    }
+
+    /**
+     * A nota destina o tributo ao ente comprador (LC 214/2025, art. 473). Ver a tabela em
+     * {@link #setTpEnteGov(String)}.
+     *
+     * As regras do IBS (UB18-20 e UB37-20) citam o ano de 2027 inteiro, mas so entram em
+     * producao em 26/04/2027, e a da CBS (UB56-20 Excecao 6) vale de 01/03/2027. Aqui as tres
+     * seguem o inicio da cobranca: antes dele a aliquota de cada ente, separada, e aceita.
+     */
+    private boolean comDestinacaoAoEnte() {
+        return compraGov()
+                && (compraDe(ENTE_UNIAO) || compraDe(ENTE_ESTADO) || compraDe(ENTE_DISTRITO_FEDERAL)
+                        || compraDe(ENTE_MUNICIPIO))
+                && !dataDasAliquotas().isBefore(INICIO_COBRANCA)
+                && dataDasAliquotas().getYear() <= ULTIMO_ANO_DESTINACAO_TRANSICAO;
+    }
+
+    private boolean compraDe(String ente) {
+        return tpEnteGov != null && ente.equals(tpEnteGov.trim());
+    }
+
+    private BigDecimal somaDasAliquotasDoIbs() {
+        return ObjetoUtil.getOrZero(pAliqIbsUf).add(ObjetoUtil.getOrZero(pAliqIbsMun));
+    }
+
+    private BigDecimal aliqIbsUfDaOperacao() {
+        if (!comDestinacaoAoEnte()) {
+            return pAliqIbsUf;
+        }
+        return compraDe(ENTE_ESTADO) || compraDe(ENTE_DISTRITO_FEDERAL)
+                ? somaDasAliquotasDoIbs() : BigDecimal.ZERO;
+    }
+
+    private BigDecimal aliqIbsMunDaOperacao() {
+        if (!comDestinacaoAoEnte()) {
+            return pAliqIbsMun;
+        }
+        return compraDe(ENTE_MUNICIPIO) ? somaDasAliquotasDoIbs() : BigDecimal.ZERO;
+    }
+
+    private BigDecimal aliqCbsDaOperacao() {
+        return comDestinacaoAoEnte() && compraDe(ENTE_UNIAO)
+                ? ObjetoUtil.getOrZero(pAliqCbs).add(somaDasAliquotasDoIbs())
+                : pAliqCbs;
+    }
+
     private TCIBSNFe.GIBSUF criarGIBSUF() {
         return criarGrupoImposto(
-                pAliqIbsUf,
+                aliqIbsUfDaOperacao(),
                 pAliqDiferimento,
                 classTribIbsCbs.getPRedIBS(),
                 TCIBSNFe.GIBSUF::new,
@@ -1080,7 +1307,7 @@ public class IbsCbsUtil {
 
     private TCIBSNFe.GIBSMun criarGIBSMun() {
         return criarGrupoImposto(
-                pAliqIbsMun,
+                aliqIbsMunDaOperacao(),
                 pAliqDiferimento,
                 classTribIbsCbs.getPRedIBS(),
                 TCIBSNFe.GIBSMun::new,
@@ -1093,7 +1320,7 @@ public class IbsCbsUtil {
 
     private TCIBSNFe.GCBS criarGCBS() {
         return criarGrupoImposto(
-                pAliqCbs,
+                aliqCbsDaOperacao(),
                 pAliqDiferimento,
                 classTribIbsCbs.getPRedCBS(),
                 TCIBSNFe.GCBS::new,
@@ -1148,9 +1375,10 @@ public class IbsCbsUtil {
 
         BigDecimal aliqEfet = aliq;
 
-        if (Boolean.TRUE.equals(cstIbsCbs.getIndRedAliq())) {
-            BigDecimal percentRed = ObjetoUtil.getOrZero(percentualReducao);
-            TRed gRed = criarRedutor(percentRed, aliq);
+        // na compra governamental o gRed e obrigatorio mesmo que o CST nao tenha reducao,
+        // e ai o pRedAliq vai zerado (UB26-20 e UB27-10, e as equivalentes do municipio e da CBS)
+        if (Boolean.TRUE.equals(cstIbsCbs.getIndRedAliq()) || compraGov()) {
+            TRed gRed = criarRedutor(percentualReducaoDoCst(percentualReducao), aliq);
             redSetter.set(grupo, gRed);
             aliqEfet = new BigDecimal(gRed.getPAliqEfet());
         }
@@ -1170,7 +1398,8 @@ public class IbsCbsUtil {
     }
 
     private BigDecimal calcularValorImposto(BigDecimal aliquota) {
-        return baseCalculo.multiply(aliquota.divide(CEM, SCALE_5, RoundingMode.HALF_UP));
+        // sem arredondar: a aliquota efetiva tem 4 casas e, dividida por 100, precisa de 6
+        return baseCalculo.multiply(aliquota.movePointLeft(2));
     }
 
     private TTribRegular criarGTribRegular() {
@@ -1178,11 +1407,18 @@ public class IbsCbsUtil {
         gTribRegular.setCSTReg(cstIbsCbsTribRegular.getCst());
         gTribRegular.setCClassTribReg(classTribIbsCbsTribRegular.getCClassTrib());
 
-        configurarTributoRegular(gTribRegular, pAliqIbsUf,
+        // como seria a tributacao sem a suspensao: com a reducao do cClassTrib regular
+        boolean comReducao = Boolean.TRUE.equals(cstIbsCbsTribRegular.getIndRedAliq());
+        BigDecimal redIbs = comReducao
+                ? ObjetoUtil.getOrZero(classTribIbsCbsTribRegular.getPRedIBS()) : BigDecimal.ZERO;
+        BigDecimal redCbs = comReducao
+                ? ObjetoUtil.getOrZero(classTribIbsCbsTribRegular.getPRedCBS()) : BigDecimal.ZERO;
+
+        configurarTributoRegular(gTribRegular, redIbs, pAliqIbsUf,
                 TTribRegular::setPAliqEfetRegIBSUF, TTribRegular::setVTribRegIBSUF);
-        configurarTributoRegular(gTribRegular, pAliqIbsMun,
+        configurarTributoRegular(gTribRegular, redIbs, pAliqIbsMun,
                 TTribRegular::setPAliqEfetRegIBSMun, TTribRegular::setVTribRegIBSMun);
-        configurarTributoRegular(gTribRegular, pAliqCbs,
+        configurarTributoRegular(gTribRegular, redCbs, pAliqCbs,
                 TTribRegular::setPAliqEfetRegCBS, TTribRegular::setVTribRegCBS);
 
         return gTribRegular;
@@ -1190,32 +1426,48 @@ public class IbsCbsUtil {
 
     private void configurarTributoRegular(
             TTribRegular gTribRegular,
+            BigDecimal percentualReducao,
             BigDecimal aliquota,
             java.util.function.BiConsumer<TTribRegular, String> aliqSetter,
             java.util.function.BiConsumer<TTribRegular, String> valorSetter) {
 
-        BigDecimal pAliqEfet = ObjetoUtil.getOrZero(aliquota);
+        BigDecimal pAliqEfet = aliquotaEfetiva(percentualReducao, ObjetoUtil.getOrZero(aliquota));
         aliqSetter.accept(gTribRegular, ObjetoUtil.getValor4Casas(pAliqEfet));
 
         BigDecimal valor = calcularValorImposto(pAliqEfet);
         valorSetter.accept(gTribRegular, ObjetoUtil.getValor2Casas(valor));
     }
 
-    private static TRed criarRedutor(BigDecimal percentualReducao, BigDecimal aliqOriginal) {
+    /** O pRedAliq do cClassTrib, ou zero quando o CST nao tem reducao de aliquota. */
+    private BigDecimal percentualReducaoDoCst(BigDecimal percentualReducao) {
+        return Boolean.TRUE.equals(cstIbsCbs.getIndRedAliq())
+                ? ObjetoUtil.getOrZero(percentualReducao) : BigDecimal.ZERO;
+    }
+
+    private TRed criarRedutor(BigDecimal percentualReducao, BigDecimal aliqOriginal) {
         TRed gRed = new TRed();
         gRed.setPRedAliq(ObjetoUtil.getValor4Casas(percentualReducao));
-
-        BigDecimal aliqEfet = aliqOriginal.multiply(
-                BigDecimal.ONE.subtract(percentualReducao.divide(BigDecimal.valueOf(100), 5, RoundingMode.HALF_UP)));
-        gRed.setPAliqEfet(ObjetoUtil.getValor4Casas(aliqEfet));
-
+        gRed.setPAliqEfet(ObjetoUtil.getValor4Casas(aliquotaEfetiva(percentualReducao, aliqOriginal)));
         return gRed;
+    }
+
+    /**
+     * pAliqEfet = aliquota x (1 - pRedAliq / 100) x (1 - pRedutor / 100), o ultimo fator so na
+     * compra governamental (UB28-10, UB47-10 e UB66-10). A NT manda arredondar na 4a casa.
+     */
+    private BigDecimal aliquotaEfetiva(BigDecimal percentualReducao, BigDecimal aliqOriginal) {
+        BigDecimal efetiva = aliqOriginal.multiply(BigDecimal.ONE.subtract(percentualReducao.movePointLeft(2)));
+        if (compraGov()) {
+            efetiva = efetiva.multiply(BigDecimal.ONE.subtract(
+                    ObjetoUtil.getBigDecimalOrZero(pRedutorCompraGov).movePointLeft(2)));
+        }
+        return efetiva.setScale(4, RoundingMode.HALF_UP);
     }
 
     private TDif criarDiferimento(BigDecimal percentualDiferimento, BigDecimal aliqEfet) {
         TDif gDif = new TDif();
         gDif.setPDif(ObjetoUtil.getValor4Casas(percentualDiferimento));
-        BigDecimal valorDif = calcularValorImposto(percentualDiferimento).multiply(aliqEfet.divide(CEM, SCALE_5, RoundingMode.HALF_UP));
+        BigDecimal valorDif = calcularValorImposto(percentualDiferimento).multiply(aliqEfet.movePointLeft(2));
         gDif.setVDif(ObjetoUtil.getValor2Casas(valorDif));
         return gDif;
     }
@@ -1254,10 +1506,12 @@ public class IbsCbsUtil {
      *
      * A regra W60-10 define o vNFTot como a soma dos vItem, e o vItem (VB01-10) soma
      * ao valor do produto o vIBS, o vCBS, o vIS e os totais monofásicos do item. Mas a
-     * Exceção 1 do VB01-10 manda <b>não somar nenhum deles em 2025 e 2026</b>, de modo
-     * que nesses anos o vNFTot coincide com o vNF.
+     * Exceção 1 do VB01-10 manda <b>não somar nenhum deles em 2025 e 2026</b>, e a v1.62
+     * da NT diz que <b>até 28/02/2027</b> IBS e CBS não compõem o valor a pagar, porque
+     * a cobrança só começa em 01/03/2027. Até lá o vNFTot coincide com o vNF: somado, ele
+     * ficaria maior que o pagamento, o que a YA03-10 rejeita na NFC-e (cStat 865).
      *
-     * A partir de 2027 os tributos entram. Da monofasia entram as parcelas padrão e de
+     * A partir de 01/03/2027 os tributos entram. Da monofasia entram as parcelas padrão e de
      * retenção, as mesmas que compõem o vTotIBSMonoItem (UB105a-10); o retido
      * anteriormente fica de fora, porque já foi cobrado na etapa anterior da cadeia.
      *
@@ -1265,12 +1519,13 @@ public class IbsCbsUtil {
      * IBS/CBS. O ICMSTot não tem campo de Imposto Seletivo, que tem grupo de total
      * próprio (ISTot, W33-10), então o vNF recebido nunca o inclui.
      *
-     * O ano decide, e precisa ser o do dhEmi da nota: informe por {@link #setDhEmi(String)}.
+     * A data decide, e precisa ser a do dhEmi da nota: informe por {@link #setDhEmi(String)}.
+     * Com {@link #setAnoEmissao(int)}, 2027 inteiro conta como depois do início da cobrança.
      */
     public BigDecimal calculaVnfTot(String vnf) {
         BigDecimal total = new BigDecimal(vnf);
 
-        if (anoEmissao <= ULTIMO_ANO_SEM_TRIBUTO_NO_TOTAL) {
+        if (dataEmissao.isBefore(INICIO_COBRANCA)) {
             return total;
         }
 
@@ -1283,6 +1538,81 @@ public class IbsCbsUtil {
                 .add(mapTotais.getOrDefault(TOTAL_CBS_MONO, BigDecimal.ZERO))
                 .add(mapTotais.getOrDefault(TOTAL_IBS_MONO_RETEN, BigDecimal.ZERO))
                 .add(mapTotais.getOrDefault(TOTAL_CBS_MONO_RETEN, BigDecimal.ZERO));
+    }
+
+    /**
+     * Valor total do item (vItem), a participação dele no total da nota, pela VB01-10 e, no
+     * faturamento direto de veículo novo (veicProd/tpOp=2), pela VB01-20 da NT 2025.002-RTC:
+     *
+     * <pre>
+     * vProd - vDesc - vICMSDeson (indDeduzDeson=1) + vICMSST + vFCPST + vICMSMonoReten
+     *   + vFrete + vSeg + vOutro + vII + vIPI + vIPIDevol
+     *   + PIS ST e COFINS ST (indSomaPISST e indSomaCOFINSST = 1)
+     *   + vIBS + vCBS + vIS + vTotIBSMonoItem + vTotCBSMonoItem   (de 01/03/2027 em diante)
+     * </pre>
+     *
+     * No faturamento direto ficam de fora o ICMS-ST, o FCP-ST, o ICMS monofásico retido, o
+     * IPI devolvido e os totais monofásicos. Os tributos da última linha seguem o mesmo
+     * início da cobrança do {@link #calculaVnfTot(String)}.
+     *
+     * Chame depois de preencher todos os impostos do item, e não só o IBS/CBS: o que for
+     * incluído depois não entra. O valor é devolvido, não gravado no det.
+     *
+     * A partir de 29/03/2027 em homologação e de 26/04/2027 em produção, o vItem é
+     * obrigatório em item com gIBSCBS (VB01-05, cStat 1137) e o vNFTot precisa ser a soma
+     * dos vItem (W60-10, cStat 1094).
+     *
+     * Item com indTot=0 entra sem o vProd, que também não compõe o vProd e o vNF da nota
+     * (W07-10). A VB01-10 não trata desse caso; a leitura aqui é a da descrição do campo,
+     * em que a soma dos itens corresponde ao total da nota.
+     *
+     * @param det    o item, com o prod e os impostos preenchidos
+     * @param ibsCbs o grupo devolvido por {@link #montaImpostosDet(String, TNFe.InfNFe.Det)}
+     *               para este item, ou nulo se ele não tem IBS/CBS
+     */
+    public BigDecimal calculaVItem(TNFe.InfNFe.Det det, TTribNFe ibsCbs) {
+        TNFe.InfNFe.Det.Prod prod = det.getProd();
+        List<JAXBElement<?>> impostos = det.getImposto().getContent();
+        boolean faturamentoDireto = prod.getVeicProd() != null && "2".equals(prod.getVeicProd().getTpOp());
+
+        BigDecimal total = ("0".equals(prod.getIndTot())
+                ? BigDecimal.ZERO : ObjetoUtil.getBigDecimalOrZero(prod.getVProd()))
+                .subtract(ObjetoUtil.getBigDecimalOrZero(prod.getVDesc()))
+                .subtract(XmlImpostoUtil.getVICMSDesonDeduzido(impostos))
+                .add(ObjetoUtil.getBigDecimalOrZero(prod.getVFrete()))
+                .add(ObjetoUtil.getBigDecimalOrZero(prod.getVSeg()))
+                .add(ObjetoUtil.getBigDecimalOrZero(prod.getVOutro()))
+                .add(XmlImpostoUtil.getVII(impostos))
+                .add(XmlImpostoUtil.getVIPI(impostos))
+                .add(XmlImpostoUtil.getVPISSTSomado(impostos))
+                .add(XmlImpostoUtil.getVCOFINSSTSomado(impostos));
+
+        if (!faturamentoDireto) {
+            total = total
+                    .add(XmlImpostoUtil.getVICMSST(impostos))
+                    .add(XmlImpostoUtil.getVFCPST(impostos))
+                    .add(XmlImpostoUtil.getVICMSMonoReten(impostos));
+            if (det.getImpostoDevol() != null && det.getImpostoDevol().getIPI() != null) {
+                total = total.add(ObjetoUtil.getBigDecimalOrZero(det.getImpostoDevol().getIPI().getVIPIDevol()));
+            }
+        }
+
+        if (dataEmissao.isBefore(INICIO_COBRANCA)) {
+            return total;
+        }
+
+        total = total.add(XmlImpostoUtil.getVIS(impostos));
+        if (ibsCbs != null && ibsCbs.getGIBSCBS() != null) {
+            total = total
+                    .add(ObjetoUtil.getBigDecimalOrZero(ibsCbs.getGIBSCBS().getVIBS()))
+                    .add(ObjetoUtil.getBigDecimalOrZero(ibsCbs.getGIBSCBS().getGCBS().getVCBS()));
+        }
+        if (!faturamentoDireto && ibsCbs != null && ibsCbs.getGIBSCBSMono() != null) {
+            total = total
+                    .add(ObjetoUtil.getBigDecimalOrZero(ibsCbs.getGIBSCBSMono().getVTotIBSMonoItem()))
+                    .add(ObjetoUtil.getBigDecimalOrZero(ibsCbs.getGIBSCBSMono().getVTotCBSMonoItem()));
+        }
+        return total;
     }
 
     public TIBSCBSMonoTot preencheTotaisIbsCsb() {
@@ -1337,7 +1667,7 @@ public class IbsCbsUtil {
         BigDecimal totalIBS = mapTotais.getOrDefault(TOTAL_IBS_UF, BigDecimal.ZERO)
                 .add(mapTotais.getOrDefault(TOTAL_IBS_MUN, BigDecimal.ZERO));
         gIbs.setVIBS(ObjetoUtil.getValor2Casas(totalIBS));
-        gIbs.setVCredPres("0.00");
+        gIbs.setVCredPres(ObjetoUtil.getValor2Casas(mapTotais.getOrDefault(TOTAL_IBS_CRED_PRES, BigDecimal.ZERO)));
         gIbs.setVCredPresCondSus("0.00");
 
         return gIbs;
@@ -1364,7 +1694,7 @@ public class IbsCbsUtil {
         gCbs.setVDif(ObjetoUtil.getValor2Casas(mapTotais.getOrDefault(TOTAL_DIFERIMENTO_CBS, BigDecimal.ZERO)));
         gCbs.setVDevTrib("0.00");
         gCbs.setVCBS(ObjetoUtil.getValor2Casas(mapTotais.getOrDefault(TOTAL_CBS, BigDecimal.ZERO)));
-        gCbs.setVCredPres("0.00");
+        gCbs.setVCredPres(ObjetoUtil.getValor2Casas(mapTotais.getOrDefault(TOTAL_CBS_CRED_PRES, BigDecimal.ZERO)));
         gCbs.setVCredPresCondSus("0.00");
         return gCbs;
     }
@@ -1398,8 +1728,9 @@ public class IbsCbsUtil {
         BigDecimal cbs = calcularValorImposto(ObjetoUtil.getOrZero(pAliqCbs));
         estornoCred.setVIBSEstCred(ObjetoUtil.getValor2Casas(ibsTotal));
         estornoCred.setVCBSEstCred(ObjetoUtil.getValor2Casas(cbs));
-        mapTotais.merge(TOTAL_IBS_EST_CRED, ibsTotal, BigDecimal::add);
-        mapTotais.merge(TOTAL_CBS_EST_CRED, cbs, BigDecimal::add);
+        // o valor ja arredondado do item: o total e a soma deles (W59f-10 e W59g-10)
+        mapTotais.merge(TOTAL_IBS_EST_CRED, new BigDecimal(estornoCred.getVIBSEstCred()), BigDecimal::add);
+        mapTotais.merge(TOTAL_CBS_EST_CRED, new BigDecimal(estornoCred.getVCBSEstCred()), BigDecimal::add);
         return estornoCred;
     }
 
@@ -1411,18 +1742,19 @@ public class IbsCbsUtil {
         TCredPres ibsCredPres = new TCredPres();
         ibsCredPres.setPCredPres(pCredPresIBS);
         BigDecimal pCredPresIBSBD = ObjetoUtil.getBigDecimalOrZero(pCredPresIBS);
-        BigDecimal vCredPresIBS = baseCalculo.multiply(
-                pCredPresIBSBD.divide(CEM, SCALE_5, RoundingMode.HALF_UP));
+        BigDecimal vCredPresIBS = baseCalculo.multiply(pCredPresIBSBD.movePointLeft(2));
         ibsCredPres.setVCredPres(ObjetoUtil.getValor2Casas(vCredPresIBS));
         credPresOper.setGIBSCredPres(ibsCredPres);
 
         TCredPres cbsCredPres = new TCredPres();
         cbsCredPres.setPCredPres(pCredPresCBS);
         BigDecimal pCredPresCBSBD = ObjetoUtil.getBigDecimalOrZero(pCredPresCBS);
-        BigDecimal vCredPresCBS = baseCalculo.multiply(
-                pCredPresCBSBD.divide(CEM, SCALE_5, RoundingMode.HALF_UP));
+        BigDecimal vCredPresCBS = baseCalculo.multiply(pCredPresCBSBD.movePointLeft(2));
         cbsCredPres.setVCredPres(ObjetoUtil.getValor2Casas(vCredPresCBS));
         credPresOper.setGCBSCredPres(cbsCredPres);
+
+        mapTotais.merge(TOTAL_IBS_CRED_PRES, new BigDecimal(ibsCredPres.getVCredPres()), BigDecimal::add);
+        mapTotais.merge(TOTAL_CBS_CRED_PRES, new BigDecimal(cbsCredPres.getVCredPres()), BigDecimal::add);
 
         return credPresOper;
     }
@@ -1435,14 +1767,69 @@ public class IbsCbsUtil {
         return credPresIBSZFM;
     }
 
-    private TTribCompraGov criarGTribCompraGov() {
+    /**
+     * O que seria devido a cada ente sem a destinacao do art. 473 da LC 214/2025, com as
+     * aliquotas ja reduzidas (UB82b a UB82g).
+     *
+     * A soma dos tres valores precisa fechar com vIBSUF + vIBSMun + vCBS do item, com
+     * tolerancia de 0,04 (UB82a-20). Sem a destinacao os valores sao os proprios do item. Com
+     * ela, o item tem uma aliquota somada, e as parcelas arredondadas nao somam exatamente
+     * ela: a diferenca fica com o tributo do ente comprador, senao passaria da tolerancia em
+     * item de valor alto.
+     */
+    private TTribCompraGov criarGTribCompraGov(TCIBSNFe.GIBSUF gIBSUF, TCIBSNFe.GIBSMun gIBSMun,
+                                               TCIBSNFe.GCBS gCBS) {
+        BigDecimal redIbs = percentualReducaoDoCst(classTribIbsCbs.getPRedIBS());
+        BigDecimal redCbs = percentualReducaoDoCst(classTribIbsCbs.getPRedCBS());
+        BigDecimal aliqUf = aliquotaSemDestinacao(redIbs, pAliqIbsUf);
+        BigDecimal aliqMun = aliquotaSemDestinacao(redIbs, pAliqIbsMun);
+        BigDecimal aliqCbs = aliquotaSemDestinacao(redCbs, pAliqCbs);
+
+        BigDecimal vUf = new BigDecimal(gIBSUF.getVIBSUF());
+        BigDecimal vMun = new BigDecimal(gIBSMun.getVIBSMun());
+        BigDecimal vCbs = new BigDecimal(gCBS.getVCBS());
+        if (comDestinacaoAoEnte()) {
+            BigDecimal vIbsDoItem = vUf.add(vMun);
+            if (compraDe(ENTE_UNIAO)) {
+                BigDecimal vCbsDoItem = vCbs;
+                vUf = valorSemDestinacao(aliqUf);
+                vMun = valorSemDestinacao(aliqMun);
+                vCbs = redIbs.compareTo(redCbs) == 0
+                        ? vCbsDoItem.subtract(vUf).subtract(vMun)
+                        : valorSemDestinacao(aliqCbs);
+            } else if (compraDe(ENTE_MUNICIPIO)) {
+                vUf = valorSemDestinacao(aliqUf);
+                vMun = vIbsDoItem.subtract(vUf);
+            } else {
+                vMun = valorSemDestinacao(aliqMun);
+                vUf = vIbsDoItem.subtract(vMun);
+            }
+        }
+
         TTribCompraGov tribCompraGov = new TTribCompraGov();
-        tribCompraGov.setPAliqIBSUF(ObjetoUtil.getValor4Casas(ObjetoUtil.getOrZero(pAliqIbsUf)));
-        tribCompraGov.setVTribIBSUF(ObjetoUtil.getValor2Casas(calcularValorImposto(ObjetoUtil.getOrZero(pAliqIbsUf))));
-        tribCompraGov.setPAliqIBSMun(ObjetoUtil.getValor4Casas(ObjetoUtil.getOrZero(pAliqIbsMun)));
-        tribCompraGov.setVTribIBSMun(ObjetoUtil.getValor2Casas(calcularValorImposto(ObjetoUtil.getOrZero(pAliqIbsMun))));
-        tribCompraGov.setPAliqCBS(ObjetoUtil.getValor4Casas(ObjetoUtil.getOrZero(pAliqCbs)));
-        tribCompraGov.setVTribCBS(ObjetoUtil.getValor2Casas(calcularValorImposto(ObjetoUtil.getOrZero(pAliqCbs))));
+        tribCompraGov.setPAliqIBSUF(ObjetoUtil.getValor4Casas(aliqUf));
+        tribCompraGov.setVTribIBSUF(ObjetoUtil.getValor2Casas(vUf));
+        tribCompraGov.setPAliqIBSMun(ObjetoUtil.getValor4Casas(aliqMun));
+        tribCompraGov.setVTribIBSMun(ObjetoUtil.getValor2Casas(vMun));
+        tribCompraGov.setPAliqCBS(ObjetoUtil.getValor4Casas(aliqCbs));
+        tribCompraGov.setVTribCBS(ObjetoUtil.getValor2Casas(vCbs));
         return tribCompraGov;
+    }
+
+    /** Com tributacao regular o item sai com aliquota zero, e a composicao acompanha. */
+    private BigDecimal aliquotaSemDestinacao(BigDecimal percentualReducao, BigDecimal aliquota) {
+        return Boolean.TRUE.equals(classTribIbsCbs.getIndTribRegular())
+                ? BigDecimal.ZERO
+                : aliquotaEfetiva(percentualReducao, ObjetoUtil.getOrZero(aliquota));
+    }
+
+    /** Valor pela aliquota, ja sem a parte diferida, como o vIBSUF, o vIBSMun e o vCBS do item. */
+    private BigDecimal valorSemDestinacao(BigDecimal aliquota) {
+        BigDecimal valor = calcularValorImposto(aliquota);
+        if (Boolean.TRUE.equals(cstIbsCbs.getIndDif())) {
+            valor = valor.multiply(BigDecimal.ONE.subtract(
+                    ObjetoUtil.getOrZero(pAliqDiferimento).movePointLeft(2)));
+        }
+        return valor.setScale(2, RoundingMode.HALF_UP);
     }
 }

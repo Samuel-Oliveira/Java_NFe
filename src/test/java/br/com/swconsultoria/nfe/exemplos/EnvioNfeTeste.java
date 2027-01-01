@@ -344,6 +344,8 @@ public class EnvioNfeTeste {
         TTribNFe ibsCbs = ibsCbsUtil.montaImpostosDet(C_CLASS_TRIB, det);
         det.getImposto().getContent()
                 .add(new JAXBElement<>(new QName("IBSCBS"), TTribNFe.class, ibsCbs));
+        // por ultimo, com todos os impostos do item ja preenchidos
+        det.setVItem(ObjetoUtil.getValor2Casas(ibsCbsUtil.calculaVItem(det, ibsCbs)));
 
         //Retorna a Lista de Det
         return Collections.singletonList(det);

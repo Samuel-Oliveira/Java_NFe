@@ -101,6 +101,7 @@ class IbsCbsUtilTest {
 
         IbsCbsUtil util = new IbsCbsUtil(Collections.singletonList(cst), DocumentoEnum.NFE);
         util.setpAliqIbsUf(new BigDecimal("10"));
+        util.setpAliqIbsMun(BigDecimal.ZERO);
         util.setpAliqCbs(new BigDecimal("9"));
 
         TTribNFe resultado = util.montaImpostosDet(CC_TRIB, detMinimo);
@@ -197,6 +198,479 @@ class IbsCbsUtilTest {
         // Com BC=100, pAliqIBSUF=10% → vTribIBSUF = 10.00
         assertEquals("10.0000", resultado.getGIBSCBS().getGTribCompraGov().getPAliqIBSUF());
         assertEquals("10.00", resultado.getGIBSCBS().getGTribCompraGov().getVTribIBSUF());
+    }
+
+    @Test
+    void compraDaUniaoDeveLevarTudoParaACbsDe01MarDe2027A2028() throws NfeException {
+        // UB56-20 Excecao 6: pCBS = 10,4 + 0,05 + 0,05; UB18-20 e UB37-20: IBS zero
+        for (String dhEmi : new String[]{"2027-03-01T00:00:00-03:00", "2028-12-31T23:59:59-03:00"}) {
+            IbsCbsUtil util = utilCompraGov(dhEmi, "1", null);
+            TCIBSNFe g = util.montaImpostosDet(CC_TRIB, criarDetMinimo("1000.00", "1.0000")).getGIBSCBS();
+
+            assertEquals("0.0000", g.getGIBSUF().getPIBSUF());
+            assertEquals("0.00", g.getGIBSUF().getVIBSUF());
+            assertEquals("0.0000", g.getGIBSMun().getPIBSMun());
+            assertEquals("0.00", g.getGIBSMun().getVIBSMun());
+            assertEquals("10.5000", g.getGCBS().getPCBS());
+
+            // gRed obrigatorio com pRedAliq zero (UB64-20 e UB65-10); 10,5 x (1 - 0,397)
+            assertEquals("0.0000", g.getGCBS().getGRed().getPRedAliq());
+            assertEquals("6.3315", g.getGCBS().getGRed().getPAliqEfet());
+            assertEquals("63.32", g.getGCBS().getVCBS());
+            assertNotNull(g.getGIBSUF().getGRed());
+            assertNotNull(g.getGIBSMun().getGRed());
+
+            // a composicao mostra o que caberia a cada ente, ja com o redutor
+            assertEquals("0.0302", g.getGTribCompraGov().getPAliqIBSUF());
+            assertEquals("0.30", g.getGTribCompraGov().getVTribIBSUF());
+            assertEquals("0.0302", g.getGTribCompraGov().getPAliqIBSMun());
+            assertEquals("0.30", g.getGTribCompraGov().getVTribIBSMun());
+            assertEquals("6.2712", g.getGTribCompraGov().getPAliqCBS());
+            assertEquals("62.72", g.getGTribCompraGov().getVTribCBS());
+
+            assertEquals("63.32", util.preencheTotaisIbsCsb().getGCBS().getVCBS());
+            assertEquals("0.00", util.preencheTotaisIbsCsb().getGIBS().getVIBS());
+        }
+    }
+
+    @Test
+    void compraDeEstadoEDfDeveLevarTodoOIbsParaAUf() throws NfeException {
+        // UB18-20: pIBSUF = 0,05 + 0,05; UB37-20: pIBSMun zero; a CBS nao muda
+        for (String ente : new String[]{"2", "3"}) {
+            IbsCbsUtil util = utilCompraGov("2027-03-01T00:00:00-03:00", ente, null);
+            TCIBSNFe g = util.montaImpostosDet(CC_TRIB, criarDetMinimo("10000.00", "1.0000")).getGIBSCBS();
+
+            assertEquals("0.1000", g.getGIBSUF().getPIBSUF());
+            assertEquals("0.0603", g.getGIBSUF().getGRed().getPAliqEfet());
+            assertEquals("6.03", g.getGIBSUF().getVIBSUF());
+            assertEquals("0.0000", g.getGIBSMun().getPIBSMun());
+            assertEquals("0.00", g.getGIBSMun().getVIBSMun());
+            assertEquals("10.4000", g.getGCBS().getPCBS());
+            assertEquals("627.12", g.getGCBS().getVCBS());
+
+            assertEquals("0.0302", g.getGTribCompraGov().getPAliqIBSUF());
+            assertEquals("3.01", g.getGTribCompraGov().getVTribIBSUF());
+            assertEquals("0.0302", g.getGTribCompraGov().getPAliqIBSMun());
+            assertEquals("3.02", g.getGTribCompraGov().getVTribIBSMun());
+            assertEquals("627.12", g.getGTribCompraGov().getVTribCBS());
+            assertEquals("6.03", util.preencheTotaisIbsCsb().getGIBS().getGIBSUF().getVIBSUF());
+        }
+    }
+
+    @Test
+    void compraDeMunicipioDeveLevarTodoOIbsParaOMunicipio() throws NfeException {
+        // UB37-20: pIBSMun = 0,05 + 0,05; UB18-20: pIBSUF zero; a CBS nao muda
+        IbsCbsUtil util = utilCompraGov("2028-12-31T23:59:59-03:00", "4", null);
+        TCIBSNFe g = util.montaImpostosDet(CC_TRIB, criarDetMinimo("10000.00", "1.0000")).getGIBSCBS();
+
+        assertEquals("0.0000", g.getGIBSUF().getPIBSUF());
+        assertEquals("0.00", g.getGIBSUF().getVIBSUF());
+        assertEquals("0.1000", g.getGIBSMun().getPIBSMun());
+        assertEquals("0.0603", g.getGIBSMun().getGRed().getPAliqEfet());
+        assertEquals("6.03", g.getGIBSMun().getVIBSMun());
+        assertEquals("10.4000", g.getGCBS().getPCBS());
+
+        assertEquals("3.02", g.getGTribCompraGov().getVTribIBSUF());
+        assertEquals("3.01", g.getGTribCompraGov().getVTribIBSMun());
+        assertEquals("627.12", g.getGTribCompraGov().getVTribCBS());
+        assertEquals("6.03", util.preencheTotaisIbsCsb().getGIBS().getGIBSMun().getVIBSMun());
+    }
+
+    @Test
+    void compraGovForaDoPeriodoOuSemEnteDeDestinoMantemAsAliquotasSeparadas() throws NfeException {
+        // 5-Consorcio publico e 6-Comite Gestor seguem a regra comum (UB18-10 e UB37-10)
+        java.util.List<String[]> casos = new java.util.ArrayList<>();
+        for (String ente : new String[]{"1", "2", "3", "4"}) {
+            casos.add(new String[]{"2027-02-28T23:59:59-03:00", ente});
+            casos.add(new String[]{"2029-01-01T00:00:00-03:00", ente});
+        }
+        casos.add(new String[]{"2027-03-01T00:00:00-03:00", "5"});
+        casos.add(new String[]{"2027-03-01T00:00:00-03:00", "6"});
+        for (String[] caso : casos) {
+            TCIBSNFe g = utilCompraGov(caso[0], caso[1], null)
+                    .montaImpostosDet(CC_TRIB, criarDetMinimo("1000.00", "1.0000")).getGIBSCBS();
+
+            assertEquals("0.0500", g.getGIBSUF().getPIBSUF(), caso[0] + " ente " + caso[1]);
+            assertEquals("0.0500", g.getGIBSMun().getPIBSMun(), caso[0] + " ente " + caso[1]);
+            assertEquals("10.4000", g.getGCBS().getPCBS(), caso[0] + " ente " + caso[1]);
+            assertEquals("6.2712", g.getGCBS().getGRed().getPAliqEfet(), "o redutor vale para todo ente");
+            assertCompraGovFecha(g);
+        }
+    }
+
+    @Test
+    void compraDaUniaoDeveAplicarOPRedAliqAntesDoRedutor() throws NfeException {
+        // reducao de 60% do cClassTrib: 10,5 x 0,4 x 0,603 = 2,5326
+        TCIBSNFe g = utilCompraGov("2027-03-10T10:00:00-03:00", "1", new BigDecimal("60"))
+                .montaImpostosDet(CC_TRIB, criarDetMinimo("1000.00", "1.0000")).getGIBSCBS();
+
+        assertEquals("60.0000", g.getGCBS().getGRed().getPRedAliq());
+        assertEquals("2.5326", g.getGCBS().getGRed().getPAliqEfet());
+        assertEquals("25.33", g.getGCBS().getVCBS());
+        assertCompraGovFecha(g);
+    }
+
+    @Test
+    void composicaoDaCompraGovDeveFecharComOItemMesmoEmValorAlto() throws NfeException {
+        // UB82a-20 so tolera 0,04, e o arredondamento das aliquotas passaria disso
+        for (String ente : new String[]{"1", "2", "3", "4", "5"}) {
+            for (BigDecimal red : new BigDecimal[]{null, new BigDecimal("30"), new BigDecimal("60")}) {
+                TCIBSNFe g = utilCompraGov("2027-03-10T10:00:00-03:00", ente, red)
+                        .montaImpostosDet(CC_TRIB, criarDetMinimo("7654321.99", "1.0000")).getGIBSCBS();
+                assertCompraGovFecha(g);
+
+                // UB67-10: vCBS = vBC x pAliqEfet, com tolerancia de 0,01
+                BigDecimal esperado = new BigDecimal("7654321.99")
+                        .multiply(new BigDecimal(g.getGCBS().getGRed().getPAliqEfet())).movePointLeft(2);
+                assertTrue(esperado.subtract(new BigDecimal(g.getGCBS().getVCBS())).abs()
+                        .compareTo(new BigDecimal("0.01")) <= 0, "vCBS pela aliquota efetiva");
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Devolucao, complementar e retornos: a tributacao repete a da nota referenciada
+    // -------------------------------------------------------------------------
+
+    @Test
+    void devolucaoDeveUsarAsAliquotasDaNotaReferenciada() throws NfeException {
+        IbsCbsUtil util = utilSemAliquotas("2027-05-10T10:00:00-03:00");
+        util.setDhEmiReferenciada(infNFe("2027-05-10T10:00:00-03:00", "4", null, null), "2026-12-20T10:00:00-03:00");
+        assertAliquotas("0.1000", "0.0000", "0.9000", util);
+
+        // por item (DFeReferenciado), cada um com a nota dele
+        util.setDhEmiReferenciada(infNFe("2027-05-10T10:00:00-03:00", "4", null, null), "2027-04-02T10:00:00-03:00");
+        assertAliquotas("0.0500", "0.0500", "10.4000", util);
+    }
+
+    @Test
+    void soAsFinalidadesDispensadasPelaNtSeguemANotaReferenciada() throws NfeException {
+        // UB18-10, UB37-10 e UB56-20, Excecao 2
+        String[][] casos = {
+                {"2", null, null, "sim"}, {"4", null, null, "sim"},
+                {"5", "01", null, "sim"}, {"5", "03", null, "sim"}, {"5", "04", null, "sim"}, {"5", "06", null, "sim"},
+                {"6", null, "04", "sim"}, {"6", null, "09", "sim"},
+                {"1", null, null, "nao"}, {"3", null, null, "nao"},
+                {"5", "02", null, "nao"}, {"5", "05", null, "nao"},
+                {"6", null, "01", "nao"}, {"6", null, "06", "nao"}, {"6", null, "07", "nao"}};
+        for (String[] c : casos) {
+            IbsCbsUtil util = utilSemAliquotas("2027-05-10T10:00:00-03:00");
+            util.setDhEmiReferenciada(infNFe("2027-05-10T10:00:00-03:00", c[0], c[1], c[2]),
+                    "2026-12-20T10:00:00-03:00");
+            if ("sim".equals(c[3])) {
+                assertAliquotas("0.1000", "0.0000", "0.9000", util);
+            } else {
+                assertAliquotas("0.0500", "0.0500", "10.4000", util);
+            }
+        }
+    }
+
+    @Test
+    void dataReferenciadaSoEObrigatoriaQuandoAFinalidadeUsa() throws NfeException {
+        IbsCbsUtil util = utilSemAliquotas("2027-05-10T10:00:00-03:00");
+        util.setDhEmiReferenciada(infNFe("2027-05-10T10:00:00-03:00", "1", null, null), null);
+        assertAliquotas("0.0500", "0.0500", "10.4000", util);
+
+        assertThrows(NfeException.class, () ->
+                util.setDhEmiReferenciada(infNFe("2027-05-10T10:00:00-03:00", "4", null, null), null));
+        assertThrows(NfeException.class, () ->
+                util.setDhEmiReferenciada(infNFe("2027-05-10T10:00:00-03:00", "4", null, null), "20/12/2026"));
+    }
+
+    @Test
+    void aliquotaInformadaPrevaleceNaDevolucao() throws NfeException {
+        // venda de janeiro de 2027 emitida com as aliquotas de 2026, que a SEFAZ aceitava
+        IbsCbsUtil util = utilSemAliquotas("2027-05-10T10:00:00-03:00");
+        util.setpAliqIbsUf(new BigDecimal("0.1"));
+        util.setpAliqIbsMun(BigDecimal.ZERO);
+        util.setpAliqCbs(new BigDecimal("0.9"));
+        util.setDhEmiReferenciada(infNFe("2027-05-10T10:00:00-03:00", "4", null, null), "2027-01-05T10:00:00-03:00");
+        assertAliquotas("0.1000", "0.0000", "0.9000", util);
+    }
+
+    @Test
+    void devolucaoDeCompraGovSegueADestinacaoDaNotaReferenciada() throws NfeException {
+        // compra da Uniao antes de 01/03/2027: aliquotas separadas, e a devolucao repete
+        IbsCbsUtil util = utilCompraGov("2027-05-10T10:00:00-03:00", "1", null);
+        util.setDhEmiReferenciada(infNFe("2027-05-10T10:00:00-03:00", "4", null, null), "2027-02-10T10:00:00-03:00");
+        TCIBSNFe g = util.montaImpostosDet(CC_TRIB, criarDetMinimo("1000.00", "1.0000")).getGIBSCBS();
+        assertEquals("0.0500", g.getGIBSUF().getPIBSUF());
+        assertEquals("10.4000", g.getGCBS().getPCBS());
+        assertCompraGovFecha(g);
+
+        // e a de uma compra ja com destinacao tambem repete
+        util = utilCompraGov("2027-05-10T10:00:00-03:00", "1", null);
+        util.setDhEmiReferenciada(infNFe("2027-05-10T10:00:00-03:00", "4", null, null), "2027-04-10T10:00:00-03:00");
+        g = util.montaImpostosDet(CC_TRIB, criarDetMinimo("1000.00", "1.0000")).getGIBSCBS();
+        assertEquals("0.0000", g.getGIBSUF().getPIBSUF());
+        assertEquals("10.5000", g.getGCBS().getPCBS());
+    }
+
+    @Test
+    void cbsMonofasicaDaDevolucaoSegueAModalidadeDaNotaReferenciada() throws NfeException {
+        // UB95a-20 e UB100-10: devolucao de venda de 2026 pode sair ad valorem
+        IbsCbsUtil util = utilMonoCom("2027-05-10T10:00:00-03:00");
+        util.setDhEmiReferenciada(infNFe("2027-05-10T10:00:00-03:00", "4", null, null), "2026-12-20T10:00:00-03:00");
+        TMonofasia mono = util.montaImpostosDet(CC_TRIB, criarDetMinimo("100.00", "10.0000")).getGIBSCBSMono();
+        assertNotNull(mono.getGCBSMonoAdValorem());
+        assertNull(mono.getGCBSMonoAdRem());
+
+        // a nota de credito 04 repete a aliquota, mas nao esta na excecao da monofasia
+        util = utilMonoCom("2027-05-10T10:00:00-03:00");
+        util.setDhEmiReferenciada(infNFe("2027-05-10T10:00:00-03:00", "5", "04", null), "2026-12-20T10:00:00-03:00");
+        mono = util.montaImpostosDet(CC_TRIB, criarDetMinimo("100.00", "10.0000")).getGIBSCBSMono();
+        assertNull(mono.getGCBSMonoAdValorem());
+        assertNotNull(mono.getGCBSMonoAdRem());
+
+        // o IBS nao tem a excecao: de 2029 em diante e ad rem ate na devolucao
+        util = utilMonoCom("2029-02-10T10:00:00-03:00");
+        util.setDhEmiReferenciada(infNFe("2029-02-10T10:00:00-03:00", "4", null, null), "2028-12-20T10:00:00-03:00");
+        mono = util.montaImpostosDet(CC_TRIB, criarDetMinimo("100.00", "10.0000")).getGIBSCBSMono();
+        assertNotNull(mono.getGIBSMonoAdRem());
+        assertNull(mono.getGIBSMonoAdValorem());
+    }
+
+    private static TNFe.InfNFe infNFe(String dhEmi, String finNFe, String tpNFCredito, String tpNFDebito) {
+        TNFe.InfNFe infNFe = new TNFe.InfNFe();
+        TNFe.InfNFe.Ide ide = new TNFe.InfNFe.Ide();
+        ide.setDhEmi(dhEmi);
+        ide.setFinNFe(finNFe);
+        ide.setTpNFCredito(tpNFCredito);
+        ide.setTpNFDebito(tpNFDebito);
+        infNFe.setIde(ide);
+        return infNFe;
+    }
+
+    // -------------------------------------------------------------------------
+    // vItem (VB01-10 e VB01-20)
+    // -------------------------------------------------------------------------
+
+    @Test
+    void vItemSoSomaIbsCbsEIsDeMarcoDe2027EmDiante() throws NfeException {
+        // base = 1000,00 + 5,00 de IS; CBS 10,4% = 104,52; IBS 0,50 + 0,50
+        assertVItem("1000.00", "2026-12-31T23:59:59-03:00");
+        assertVItem("1000.00", "2027-02-28T23:59:59-03:00");
+        assertVItem("1110.52", "2027-03-01T00:00:00-03:00");
+    }
+
+    @Test
+    void vItemDeveSomarAsParcelasDaVB01_10() throws NfeException {
+        // 1000 - 10 - 7 + 157,23 + 3 + 20 + 5 + 8 + 11 + 30 + 4 + 2 + 6
+        assertEquals("1229.23", vItemComTudo(null).toString());
+    }
+
+    @Test
+    void vItemDoFaturamentoDiretoSegueAVB01_20() throws NfeException {
+        // sem o ICMS-ST (157,23), o FCP-ST (3) e o IPI devolvido (4)
+        assertEquals("1065.00", vItemComTudo("2").toString());
+        assertEquals("1229.23", vItemComTudo("1").toString(), "so o tpOp 2 e faturamento direto");
+    }
+
+    @Test
+    void vItemSoDeduzESomaOQueOIndicadorManda() throws NfeException {
+        ObjectFactory of = new ObjectFactory();
+        TNFe.InfNFe.Det det = criarDetMinimo("1000.00", "1.0000");
+        TNFe.InfNFe.Det.Imposto.ICMS icms = new TNFe.InfNFe.Det.Imposto.ICMS();
+        TNFe.InfNFe.Det.Imposto.ICMS.ICMS40 icms40 = new TNFe.InfNFe.Det.Imposto.ICMS.ICMS40();
+        icms40.setVICMSDeson("7.00");
+        icms40.setIndDeduzDeson("0");
+        icms.setICMS40(icms40);
+        det.getImposto().getContent().add(of.createTNFeInfNFeDetImpostoICMS(icms));
+        TNFe.InfNFe.Det.Imposto.PISST pisSt = new TNFe.InfNFe.Det.Imposto.PISST();
+        pisSt.setVPIS("2.00");
+        pisSt.setIndSomaPISST("0");
+        det.getImposto().getContent().add(of.createTNFeInfNFeDetImpostoPISST(pisSt));
+
+        IbsCbsUtil util = utilSemAliquotas("2027-01-04T10:00:00-03:00");
+        assertEquals("1000.00", util.calculaVItem(det, null).toString());
+    }
+
+    @Test
+    void vItemComIndTotZeroNaoLevaOVProd() throws NfeException {
+        TNFe.InfNFe.Det det = criarDetMinimo("1000.00", "1.0000");
+        det.getProd().setIndTot("0");
+        det.getProd().setVFrete("20.00");
+        IbsCbsUtil util = utilSemAliquotas("2027-01-04T10:00:00-03:00");
+        assertEquals("20.00", util.calculaVItem(det, null).toString());
+    }
+
+    @Test
+    void somaDosVItemDeveFecharComOVnfTot() throws NfeException {
+        // W60-10, nas duas formas de tributar e antes e depois do inicio da cobranca
+        for (String dhEmi : new String[]{"2027-02-10T10:00:00-03:00", "2027-03-10T10:00:00-03:00"}) {
+            IbsCbsUtil mono = utilMonoCom(dhEmi);
+            mono.setPAliqMonoUF(new BigDecimal("0.0275"));
+            mono.setPAliqMonoMun(new BigDecimal("0.0275"));
+            mono.setAdRemCBS(new BigDecimal("0.3331"));
+            for (IbsCbsUtil util : new IbsCbsUtil[]{utilSemAliquotas(dhEmi), mono}) {
+                BigDecimal soma = BigDecimal.ZERO;
+                for (int i = 0; i < 3; i++) {
+                    TNFe.InfNFe.Det det = criarDetMinimo("10.05", "3.3330");
+                    adicionarIs(det, "0.37");
+                    soma = soma.add(util.calculaVItem(det, util.montaImpostosDet(CC_TRIB, det)));
+                }
+                assertEquals(0, soma.compareTo(util.calculaVnfTot("30.15")), dhEmi + ": " + soma);
+            }
+        }
+    }
+
+    private void assertVItem(String esperado, String dhEmi) throws NfeException {
+        IbsCbsUtil util = utilSemAliquotas(dhEmi);
+        TNFe.InfNFe.Det det = criarDetMinimo("1000.00", "1.0000");
+        adicionarIs(det, "5.00");
+        assertEquals(esperado, util.calculaVItem(det, util.montaImpostosDet(CC_TRIB, det)).toString(), dhEmi);
+    }
+
+    /** Item de janeiro de 2027 com todas as parcelas que nao sao da reforma. */
+    private BigDecimal vItemComTudo(String tpOp) throws NfeException {
+        ObjectFactory of = new ObjectFactory();
+        TNFe.InfNFe.Det det = criarDetMinimo("1000.00", "1.0000");
+        TNFe.InfNFe.Det.Prod prod = det.getProd();
+        prod.setIndTot("1");
+        prod.setVDesc("10.00");
+        prod.setVFrete("20.00");
+        prod.setVSeg("5.00");
+        prod.setVOutro("8.00");
+        if (tpOp != null) {
+            TNFe.InfNFe.Det.Prod.VeicProd veic = new TNFe.InfNFe.Det.Prod.VeicProd();
+            veic.setTpOp(tpOp);
+            prod.setVeicProd(veic);
+        }
+
+        TNFe.InfNFe.Det.Imposto.ICMS icms = new TNFe.InfNFe.Det.Imposto.ICMS();
+        TNFe.InfNFe.Det.Imposto.ICMS.ICMS70 icms70 = new TNFe.InfNFe.Det.Imposto.ICMS.ICMS70();
+        icms70.setVICMS("99.00");
+        icms70.setVICMSST("157.23");
+        icms70.setVFCPST("3.00");
+        icms70.setVICMSDeson("7.00");
+        icms70.setIndDeduzDeson("1");
+        icms.setICMS70(icms70);
+        det.getImposto().getContent().add(of.createTNFeInfNFeDetImpostoICMS(icms));
+
+        TNFe.InfNFe.Det.Imposto.II ii = new TNFe.InfNFe.Det.Imposto.II();
+        ii.setVII("11.00");
+        det.getImposto().getContent().add(of.createTNFeInfNFeDetImpostoII(ii));
+
+        TIpi ipi = new TIpi();
+        TIpi.IPITrib ipiTrib = new TIpi.IPITrib();
+        ipiTrib.setVIPI("30.00");
+        ipi.setIPITrib(ipiTrib);
+        det.getImposto().getContent().add(of.createTNFeInfNFeDetImpostoIPI(ipi));
+
+        TNFe.InfNFe.Det.ImpostoDevol devol = new TNFe.InfNFe.Det.ImpostoDevol();
+        TNFe.InfNFe.Det.ImpostoDevol.IPI ipiDevol = new TNFe.InfNFe.Det.ImpostoDevol.IPI();
+        ipiDevol.setVIPIDevol("4.00");
+        devol.setIPI(ipiDevol);
+        det.setImpostoDevol(devol);
+
+        TNFe.InfNFe.Det.Imposto.PISST pisSt = new TNFe.InfNFe.Det.Imposto.PISST();
+        pisSt.setVPIS("2.00");
+        pisSt.setIndSomaPISST("1");
+        det.getImposto().getContent().add(of.createTNFeInfNFeDetImpostoPISST(pisSt));
+        TNFe.InfNFe.Det.Imposto.COFINSST cofinsSt = new TNFe.InfNFe.Det.Imposto.COFINSST();
+        cofinsSt.setVCOFINS("6.00");
+        cofinsSt.setIndSomaCOFINSST("1");
+        det.getImposto().getContent().add(of.createTNFeInfNFeDetImpostoCOFINSST(cofinsSt));
+
+        // PIS e COFINS proprios ja estao no preco: nao entram
+        adicionarPisCofins(det, "16.50", "76.00");
+        return utilSemAliquotas("2027-01-04T10:00:00-03:00").calculaVItem(det, null);
+    }
+
+    // -------------------------------------------------------------------------
+    // Totais e precisao
+    // -------------------------------------------------------------------------
+
+    @Test
+    void totalDoCreditoPresumidoDeveSerASomaDosItens() throws NfeException {
+        // W48-10 (1086) e W56a-10 (1087)
+        CstDTO cst = montarCst("TST", true, false, false, false, false, false);
+        cst.setClassificacoesTributarias(Collections.singletonList(montarClassTrib(CC_TRIB, true, false, false)));
+        IbsCbsUtil util = new IbsCbsUtil(Collections.singletonList(cst), DocumentoEnum.NFE, "2027-01-04T10:00:00-03:00");
+        util.setCCredPres("01");
+        util.setPCredPresIBS("0.0275");
+        util.setPCredPresCBS("9.2525");
+
+        BigDecimal ibs = BigDecimal.ZERO;
+        BigDecimal cbs = BigDecimal.ZERO;
+        for (int i = 0; i < 3; i++) {
+            TTribNFe t = util.montaImpostosDet(CC_TRIB, criarDetMinimo("10000.33", "1.0000"));
+            assertEquals("2.75", t.getGCredPresOper().getGIBSCredPres().getVCredPres());
+            assertEquals("925.28", t.getGCredPresOper().getGCBSCredPres().getVCredPres());
+            ibs = ibs.add(new BigDecimal(t.getGCredPresOper().getGIBSCredPres().getVCredPres()));
+            cbs = cbs.add(new BigDecimal(t.getGCredPresOper().getGCBSCredPres().getVCredPres()));
+        }
+        assertEquals(ibs.toString(), util.preencheTotaisIbsCsb().getGIBS().getVCredPres());
+        assertEquals(cbs.toString(), util.preencheTotaisIbsCsb().getGCBS().getVCredPres());
+    }
+
+    @Test
+    void totalDoEstornoDeveSerASomaDosItensJaArredondados() throws NfeException {
+        // W59f-10 (1176) e W59g-10 (1177): 10,4% de 10,05 = 1,0452, tres itens de 1,05
+        CstDTO cst = montarCst("TST", false, false, false, false, false, false);
+        cst.setClassificacoesTributarias(Collections.singletonList(montarClassTrib(CC_TRIB, false, true, false)));
+        IbsCbsUtil util = new IbsCbsUtil(Collections.singletonList(cst), DocumentoEnum.NFE, "2027-01-04T10:00:00-03:00");
+        for (int i = 0; i < 3; i++) {
+            TTribNFe t = util.montaImpostosDet(CC_TRIB, criarDetMinimo("10.05", "1.0000"));
+            assertEquals("1.05", t.getGEstornoCred().getVCBSEstCred());
+        }
+        assertEquals("3.15", util.preencheTotaisIbsCsb().getGEstornoCred().getVCBSEstCred());
+    }
+
+    @Test
+    void aliquotaMonofasicaAdValoremNaoDevePerderCasas() throws NfeException {
+        // 0,0275% de 100.000,00 = 27,50; cortada para 3 casas daria 28,00
+        IbsCbsUtil util = utilMonoCom("2027-01-04T10:00:00-03:00");
+        util.setPAliqMonoUF(new BigDecimal("0.0275"));
+        TMonofasia mono = util.montaImpostosDet(CC_TRIB, criarDetMinimo("100000.00", "1.0000")).getGIBSCBSMono();
+        assertEquals("27.50", mono.getGIBSMonoAdValorem().getGMonoPadrao().getVIBSMonoUF());
+    }
+
+    @Test
+    void tributacaoRegularDeveAplicarAReducaoDoCClassTribRegular() throws NfeException {
+        CstDTO suspenso = montarCst("SUS", true, false, false, false, false, false);
+        ClassificacaoTributariaDTO ctSuspenso = montarClassTrib(CC_TRIB, false, false, false);
+        ctSuspenso.setIndTribRegular(true);
+        suspenso.setClassificacoesTributarias(Collections.singletonList(ctSuspenso));
+
+        CstDTO reduzido = montarCst("RED", true, true, false, false, false, false);
+        ClassificacaoTributariaDTO ctReduzido = montarClassTrib("REG001", false, false, false);
+        ctReduzido.setPRedIBS(new BigDecimal("60"));
+        ctReduzido.setPRedCBS(new BigDecimal("60"));
+        reduzido.setClassificacoesTributarias(Collections.singletonList(ctReduzido));
+
+        IbsCbsUtil util = new IbsCbsUtil(java.util.Arrays.asList(suspenso, reduzido), DocumentoEnum.NFE,
+                "2027-01-04T10:00:00-03:00");
+        TCIBSNFe g = util.montaImpostosDet(CC_TRIB, criarDetMinimo("1000.00", "1.0000"), "REG001").getGIBSCBS();
+
+        assertEquals("0.00", g.getGCBS().getVCBS());
+        assertEquals("4.1600", g.getGTribRegular().getPAliqEfetRegCBS());
+        assertEquals("41.60", g.getGTribRegular().getVTribRegCBS());
+        assertEquals("0.0200", g.getGTribRegular().getPAliqEfetRegIBSUF());
+        assertEquals("0.20", g.getGTribRegular().getVTribRegIBSUF());
+    }
+
+    private void assertCompraGovFecha(TCIBSNFe g) {
+        BigDecimal item = new BigDecimal(g.getGIBSUF().getVIBSUF())
+                .add(new BigDecimal(g.getGIBSMun().getVIBSMun())).add(new BigDecimal(g.getGCBS().getVCBS()));
+        BigDecimal composicao = new BigDecimal(g.getGTribCompraGov().getVTribIBSUF())
+                .add(new BigDecimal(g.getGTribCompraGov().getVTribIBSMun()))
+                .add(new BigDecimal(g.getGTribCompraGov().getVTribCBS()));
+        assertEquals(0, item.compareTo(composicao), "item " + item + ", composicao " + composicao);
+    }
+
+    /** Compra governamental com as aliquotas padrao e o redutor de 2027, so pelo tpEnteGov. */
+    private IbsCbsUtil utilCompraGov(String dhEmi, String tpEnteGov, BigDecimal pRed) throws NfeException {
+        CstDTO cst = montarCst("TST", true, pRed != null, false, false, false, false);
+        ClassificacaoTributariaDTO ct = montarClassTrib(CC_TRIB, false, false, false);
+        ct.setPRedIBS(pRed);
+        ct.setPRedCBS(pRed);
+        cst.setClassificacoesTributarias(Collections.singletonList(ct));
+
+        IbsCbsUtil util = new IbsCbsUtil(Collections.singletonList(cst), DocumentoEnum.NFE, dhEmi);
+        util.setTpEnteGov(tpEnteGov);
+        util.setPRedutorCompraGov("39.7000");
+        return util;
     }
 
     // -------------------------------------------------------------------------
@@ -964,10 +1438,115 @@ class IbsCbsUtilTest {
         assertEquals(0, new BigDecimal("1000.00").compareTo(de2026.calculaVnfTot("1000.00")),
                 "nota de 2026 nao soma tributo no total, mesmo montada depois da virada");
 
-        IbsCbsUtil de2027 = utilComIbsCbs("2027-01-01T00:00:01-03:00");
-        de2027.montaImpostosDet(CC_TRIB, criarDetMinimo("1000.00", "1.0000"));
-        assertEquals(0, new BigDecimal("1200.00").compareTo(de2027.calculaVnfTot("1000.00")),
-                "nota de 2027 soma IBS e CBS");
+        IbsCbsUtil deMarco = utilComIbsCbs("2027-03-01T00:00:00-03:00");
+        deMarco.montaImpostosDet(CC_TRIB, criarDetMinimo("1000.00", "1.0000"));
+        assertEquals(0, new BigDecimal("1200.00").compareTo(deMarco.calculaVnfTot("1000.00")),
+                "nota de 01/03/2027 soma IBS e CBS");
+    }
+
+    @Test
+    void vnfTotNaoDeveSomarTributosDe01JanA28FevDe2027() throws NfeException {
+        // NT 2025.002-RTC v1.62: a cobranca comeca em 01/03/2027 e ate la IBS e CBS nao
+        // compoem o valor a pagar. Somados, a NFC-e e rejeitada com 865 (YA03-10)
+        for (String dhEmi : new String[]{"2027-01-01T00:00:01-03:00", "2027-02-28T23:59:59-03:00"}) {
+            IbsCbsUtil util = utilComIbsCbs(dhEmi);
+            TNFe.InfNFe.Det det = criarDetMinimo("1000.00", "1.0000");
+            adicionarIs(det, "50.00");
+            util.montaImpostosDet(CC_TRIB, det);
+
+            assertEquals(0, new BigDecimal("1000.00").compareTo(util.calculaVnfTot("1000.00")),
+                    dhEmi + ": o vNFTot e igual ao vNF");
+        }
+    }
+
+    @Test
+    void vnfTotDeveUsarODiaDoDhEmiSemConverterOFuso() throws NfeException {
+        // 01/03 00:00 em +12:00 ainda e 28/02 em UTC; vale o dia escrito no campo
+        IbsCbsUtil util = utilComIbsCbs("2027-03-01T00:00:00+12:00");
+        util.montaImpostosDet(CC_TRIB, criarDetMinimo("1000.00", "1.0000"));
+
+        assertEquals(0, new BigDecimal("1200.00").compareTo(util.calculaVnfTot("1000.00")));
+    }
+
+    @Test
+    void vnfTotNaoDeveSomarMonofasiaAntesDaCobranca() throws NfeException {
+        IbsCbsUtil util = utilMonoCom("2027-01-15T10:00:00-03:00");
+        util.setPAliqMonoUF(new BigDecimal("1"));
+        util.setAdRemCBS(new BigDecimal("0.2000"));
+        TMonofasia mono = util.montaImpostosDet(CC_TRIB, criarDetMinimo("500.00", "10.0000"))
+                .getGIBSCBSMono();
+
+        assertEquals("2.00", mono.getVTotCBSMonoItem(), "o destaque continua no item");
+        assertNotNull(mono.getGCBSMonoAdRem(), "a CBS ja e ad rem em janeiro de 2027");
+        assertEquals(0, new BigDecimal("500.00").compareTo(util.calculaVnfTot("500.00")));
+    }
+
+    // -------------------------------------------------------------------------
+    // Aliquotas padrao pela data de emissao
+    // -------------------------------------------------------------------------
+
+    @Test
+    void deveUsarAsAliquotasDoAnoDaEmissaoQuandoNaoInformadas() throws NfeException {
+        assertAliquotas("0.1000", "0.0000", "0.9000", utilSemAliquotas("2026-12-31T23:59:59-03:00"));
+        assertAliquotas("0.0500", "0.0500", "10.4000", utilSemAliquotas("2027-01-01T00:00:00-03:00"));
+        assertAliquotas("0.0500", "0.0500", "10.4000", utilSemAliquotas("2027-03-01T00:00:00-03:00"));
+    }
+
+    @Test
+    void deveSeguirASetAnoEmissaoNasAliquotasPadrao() throws NfeException {
+        IbsCbsUtil util = utilSemAliquotas("2027-01-01T00:00:00-03:00");
+        util.setAnoEmissao(2026);
+        assertAliquotas("0.1000", "0.0000", "0.9000", util);
+
+        util.setAnoEmissao(2027);
+        assertAliquotas("0.0500", "0.0500", "10.4000", util);
+    }
+
+    @Test
+    void aliquotaInformadaPrevaleceSobreADoAnoAntesOuDepoisDoDhEmi() throws NfeException {
+        IbsCbsUtil antes = utilSemAliquotas("2026-06-15T10:00:00-03:00");
+        antes.setpAliqCbs(new BigDecimal("0.9"));
+        antes.setDhEmi("2027-01-15T10:00:00-03:00");
+        assertAliquotas("0.0500", "0.0500", "0.9000", antes);
+
+        IbsCbsUtil depois = utilSemAliquotas("2027-01-15T10:00:00-03:00");
+        depois.setpAliqIbsUf(new BigDecimal("0.1"));
+        depois.setpAliqIbsMun(BigDecimal.ZERO);
+        assertAliquotas("0.1000", "0.0000", "10.4000", depois);
+    }
+
+    @Test
+    void deveReproduzirANfceAutorizadaEmProducaoEmJaneiroDe2027() throws NfeException {
+        // valores da NFC-e autorizada pela SEFAZ-GO em 01/01/2027 (cStat 100): base 15,43
+        IbsCbsUtil util = utilSemAliquotas("2027-01-01T06:35:52-03:00");
+        TCIBSNFe g = util.montaImpostosDet(CC_TRIB, criarDetMinimo("15.43", "1.0000")).getGIBSCBS();
+
+        assertEquals("0.01", g.getGIBSUF().getVIBSUF());
+        assertEquals("0.01", g.getGIBSMun().getVIBSMun());
+        assertEquals("1.60", g.getGCBS().getVCBS());
+        assertEquals(0, new BigDecimal("17.00").compareTo(util.calculaVnfTot("17.00")));
+    }
+
+    private IbsCbsUtil utilSemAliquotas(String dhEmi) throws NfeException {
+        CstDTO cst = montarCst("TST", true, false, false, false, false, false);
+        cst.setClassificacoesTributarias(
+                Collections.singletonList(montarClassTrib(CC_TRIB, false, false, false)));
+        return new IbsCbsUtil(Collections.singletonList(cst), DocumentoEnum.NFE, dhEmi);
+    }
+
+    private IbsCbsUtil utilMonoCom(String dhEmi) throws NfeException {
+        CstDTO cst = montarCst("620", false, false, false, true, false, false);
+        ClassificacaoTributariaDTO ct = montarClassTrib(CC_TRIB, false, false, false);
+        ct.setMonofasiaPadrao(true);
+        cst.setClassificacoesTributarias(Collections.singletonList(ct));
+        return new IbsCbsUtil(Collections.singletonList(cst), DocumentoEnum.NFE, dhEmi);
+    }
+
+    private void assertAliquotas(String ibsUf, String ibsMun, String cbs, IbsCbsUtil util) throws NfeException {
+        TCIBSNFe g = util.montaImpostosDet(CC_TRIB, criarDetMinimo("1000.00", "1.0000")).getGIBSCBS();
+        assertEquals(ibsUf, g.getGIBSUF().getPIBSUF(), "pIBSUF");
+        assertEquals(ibsMun, g.getGIBSMun().getPIBSMun(), "pIBSMun");
+        assertEquals(cbs, g.getGCBS().getPCBS(), "pCBS");
     }
 
     @Test
@@ -984,11 +1563,9 @@ class IbsCbsUtilTest {
         // o TDateTimeUTC admite de 00:00 a 11:00 nos dois sinais, mais +12:00, e
         // recusa -12:00. O ano e o do campo,
         // nao o do instante convertido para o fuso local
-        IbsCbsUtil util = utilComIbsCbs("2027-01-01T00:00:00+12:00");
-        util.montaImpostosDet(CC_TRIB, criarDetMinimo("1000.00", "1.0000"));
+        IbsCbsUtil util = utilSemAliquotas("2027-01-01T00:00:00+12:00");
 
-        assertEquals(0, new BigDecimal("1200.00").compareTo(util.calculaVnfTot("1000.00")),
-                "o ano vem do proprio dhEmi, sem reinterpretar o fuso");
+        assertAliquotas("0.0500", "0.0500", "10.4000", util);
     }
 
     @Test

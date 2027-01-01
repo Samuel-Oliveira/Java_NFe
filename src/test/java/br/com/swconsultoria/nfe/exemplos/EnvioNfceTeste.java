@@ -282,7 +282,7 @@ public class EnvioNfceTeste {
     /**
      * Fracao da aliquota ad rem que cabe ao IBS; o restante vai para a CBS.
      * 0,10 segue a proporcao das aliquotas de referencia do periodo de teste
-     * (IBS 0,1% e CBS 0,9%), que sao tambem os defaults do IbsCbsUtil.
+     * (IBS 0,1% e CBS 0,9%), que sao os defaults do IbsCbsUtil para notas de 2026.
      * Ajuste conforme a reparticao oficial antes de uso fiscal.
      */
     private static final BigDecimal PERCENTUAL_IBS = new BigDecimal("0.10");
@@ -413,6 +413,8 @@ public class EnvioNfceTeste {
             TTribNFe ibsCbs = ibsCbsUtil.montaImpostosDet(C_CLASS_TRIB, det);
             det.getImposto().getContent()
                     .add(new JAXBElement<>(new QName("IBSCBS"), TTribNFe.class, ibsCbs));
+            // por ultimo, com todos os impostos do item ja preenchidos
+            det.setVItem(ObjetoUtil.getValor2Casas(ibsCbsUtil.calculaVItem(det, ibsCbs)));
 
             itens.add(det);
         }
@@ -557,8 +559,8 @@ public class EnvioNfceTeste {
         icmstot.setVNF(ObjetoUtil.getValor2Casas(vProd));
         total.setICMSTot(icmstot);
 
-        // Totais IBS/CBS: de 2027 em diante o vNFTot soma o monofasico ao vNF
-        // (VB01-10 Excecao 1); em 2025 e 2026 fica igual ao vNF. IBSCBSTot traz o gMono
+        // Totais IBS/CBS: de 01/03/2027 em diante o vNFTot soma o monofasico ao vNF;
+        // antes da cobranca (NT 2025.002 v1.62) fica igual ao vNF. IBSCBSTot traz o gMono
         total.setVNFTot(ObjetoUtil.getValor2Casas(ibsCbsUtil.calculaVnfTot(icmstot.getVNF())));
         total.setIBSCBSTot(ibsCbsUtil.preencheTotaisIbsCsb());
 

@@ -331,4 +331,59 @@ class XmlImpostoUtilTest {
         assertEquals(new BigDecimal("5.00"), XmlImpostoUtil.getVIS(impostos));
     }
 
+    // -------------------------------------------------------------------------
+    // Parcelas do vItem, em todos os grupos de ICMS que tem cada campo
+    // -------------------------------------------------------------------------
+
+    @Test
+    void parcelasDoVItem_todosOsGruposDeIcmsDoSchema() throws Exception {
+        int st = 0;
+        int fcpSt = 0;
+        int reten = 0;
+        int deson = 0;
+        for (Class<?> grupo : ICMS.class.getDeclaredClasses()) {
+            if (tem(grupo, "VICMSST")) {
+                assertEquals(new BigDecimal("1.23"), XmlImpostoUtil.getVICMSST(icmsCom(grupo, "VICMSST")), grupo.getName());
+                st++;
+            }
+            if (tem(grupo, "VFCPST")) {
+                assertEquals(new BigDecimal("1.23"), XmlImpostoUtil.getVFCPST(icmsCom(grupo, "VFCPST")), grupo.getName());
+                fcpSt++;
+            }
+            if (tem(grupo, "VICMSMonoReten")) {
+                assertEquals(new BigDecimal("1.23"),
+                        XmlImpostoUtil.getVICMSMonoReten(icmsCom(grupo, "VICMSMonoReten")), grupo.getName());
+                reten++;
+            }
+            if (tem(grupo, "VICMSDeson")) {
+                assertEquals(BigDecimal.ZERO,
+                        XmlImpostoUtil.getVICMSDesonDeduzido(icmsCom(grupo, "VICMSDeson")), "sem indDeduzDeson");
+                List<JAXBElement<?>> deduz = icmsCom(grupo, "VICMSDeson");
+                Object valor = ICMS.class.getMethod("get" + grupo.getSimpleName()).invoke(deduz.get(0).getValue());
+                grupo.getMethod("setIndDeduzDeson", String.class).invoke(valor, "1");
+                assertEquals(new BigDecimal("1.23"), XmlImpostoUtil.getVICMSDesonDeduzido(deduz), grupo.getName());
+                deson++;
+            }
+        }
+        assertEquals("8 8 1 6", st + " " + fcpSt + " " + reten + " " + deson);
+    }
+
+    private static boolean tem(Class<?> grupo, String campo) {
+        for (java.lang.reflect.Method m : grupo.getMethods()) {
+            if (m.getName().equals("set" + campo)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<JAXBElement<?>> icmsCom(Class<?> grupo, String campo) throws Exception {
+        Object valor = grupo.getConstructor().newInstance();
+        grupo.getMethod("set" + campo, String.class).invoke(valor, "1.23");
+        ICMS icms = new ICMS();
+        ICMS.class.getMethod("set" + grupo.getSimpleName(), grupo).invoke(icms, valor);
+        List<JAXBElement<?>> impostos = new ArrayList<>();
+        impostos.add(FACTORY.createTNFeInfNFeDetImpostoICMS(icms));
+        return impostos;
+    }
 }

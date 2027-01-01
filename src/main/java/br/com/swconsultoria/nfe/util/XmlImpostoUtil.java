@@ -260,4 +260,174 @@ public class XmlImpostoUtil {
         return BigDecimal.ZERO;
     }
 
+    /**
+     * Recupera o valor do ICMS por substituicao tributaria (vICMSST) do produto.
+     *
+     * @param impostos Lista de elementos JAXB do bloco de impostos do produto.
+     * @return Valor ou BigDecimal.ZERO se nao houver.
+     */
+    public static BigDecimal getVICMSST(List<JAXBElement<?>> impostos) {
+        for (JAXBElement<?> elem : impostos) {
+            if (elem.getValue() instanceof br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS) {
+                br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS icms =
+                        (br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS) elem.getValue();
+                if (icms.getICMS10() != null && icms.getICMS10().getVICMSST() != null)
+                    return new BigDecimal(icms.getICMS10().getVICMSST());
+                if (icms.getICMS30() != null && icms.getICMS30().getVICMSST() != null)
+                    return new BigDecimal(icms.getICMS30().getVICMSST());
+                if (icms.getICMS70() != null && icms.getICMS70().getVICMSST() != null)
+                    return new BigDecimal(icms.getICMS70().getVICMSST());
+                if (icms.getICMS90() != null && icms.getICMS90().getVICMSST() != null)
+                    return new BigDecimal(icms.getICMS90().getVICMSST());
+                if (icms.getICMSPart() != null && icms.getICMSPart().getVICMSST() != null)
+                    return new BigDecimal(icms.getICMSPart().getVICMSST());
+                if (icms.getICMSSN201() != null && icms.getICMSSN201().getVICMSST() != null)
+                    return new BigDecimal(icms.getICMSSN201().getVICMSST());
+                if (icms.getICMSSN202() != null && icms.getICMSSN202().getVICMSST() != null)
+                    return new BigDecimal(icms.getICMSSN202().getVICMSST());
+                if (icms.getICMSSN900() != null && icms.getICMSSN900().getVICMSST() != null)
+                    return new BigDecimal(icms.getICMSSN900().getVICMSST());
+            }
+        }
+        return BigDecimal.ZERO;
+    }
+
+    /**
+     * Recupera o valor do FCP retido por substituicao tributaria (vFCPST) do produto.
+     *
+     * @param impostos Lista de elementos JAXB do bloco de impostos do produto.
+     * @return Valor ou BigDecimal.ZERO se nao houver.
+     */
+    public static BigDecimal getVFCPST(List<JAXBElement<?>> impostos) {
+        for (JAXBElement<?> elem : impostos) {
+            if (elem.getValue() instanceof br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS) {
+                br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS icms =
+                        (br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS) elem.getValue();
+                if (icms.getICMS10() != null && icms.getICMS10().getVFCPST() != null)
+                    return new BigDecimal(icms.getICMS10().getVFCPST());
+                if (icms.getICMS30() != null && icms.getICMS30().getVFCPST() != null)
+                    return new BigDecimal(icms.getICMS30().getVFCPST());
+                if (icms.getICMS70() != null && icms.getICMS70().getVFCPST() != null)
+                    return new BigDecimal(icms.getICMS70().getVFCPST());
+                if (icms.getICMS90() != null && icms.getICMS90().getVFCPST() != null)
+                    return new BigDecimal(icms.getICMS90().getVFCPST());
+                if (icms.getICMSPart() != null && icms.getICMSPart().getVFCPST() != null)
+                    return new BigDecimal(icms.getICMSPart().getVFCPST());
+                if (icms.getICMSSN201() != null && icms.getICMSSN201().getVFCPST() != null)
+                    return new BigDecimal(icms.getICMSSN201().getVFCPST());
+                if (icms.getICMSSN202() != null && icms.getICMSSN202().getVFCPST() != null)
+                    return new BigDecimal(icms.getICMSSN202().getVFCPST());
+                if (icms.getICMSSN900() != null && icms.getICMSSN900().getVFCPST() != null)
+                    return new BigDecimal(icms.getICMSSN900().getVFCPST());
+            }
+        }
+        return BigDecimal.ZERO;
+    }
+
+    /**
+     * Recupera o valor do ICMS monofasico sujeito a retencao (vICMSMonoReten) do produto.
+     *
+     * @param impostos Lista de elementos JAXB do bloco de impostos do produto.
+     * @return Valor ou BigDecimal.ZERO se nao houver.
+     */
+    public static BigDecimal getVICMSMonoReten(List<JAXBElement<?>> impostos) {
+        for (JAXBElement<?> elem : impostos) {
+            if (elem.getValue() instanceof br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS) {
+                br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS icms =
+                        (br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS) elem.getValue();
+                if (icms.getICMS15() != null && icms.getICMS15().getVICMSMonoReten() != null)
+                    return new BigDecimal(icms.getICMS15().getVICMSMonoReten());
+            }
+        }
+        return BigDecimal.ZERO;
+    }
+
+    /**
+     * Recupera o ICMS desonerado (vICMSDeson) que deduz do valor do item, so com indDeduzDeson=1.
+     *
+     * @param impostos Lista de elementos JAXB do bloco de impostos do produto.
+     * @return Valor ou BigDecimal.ZERO se nao houver.
+     */
+    public static BigDecimal getVICMSDesonDeduzido(List<JAXBElement<?>> impostos) {
+        for (JAXBElement<?> elem : impostos) {
+            if (elem.getValue() instanceof br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS) {
+                br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS icms =
+                        (br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.ICMS) elem.getValue();
+                if (icms.getICMS20() != null && icms.getICMS20().getVICMSDeson() != null
+                        && "1".equals(icms.getICMS20().getIndDeduzDeson()))
+                    return new BigDecimal(icms.getICMS20().getVICMSDeson());
+                if (icms.getICMS30() != null && icms.getICMS30().getVICMSDeson() != null
+                        && "1".equals(icms.getICMS30().getIndDeduzDeson()))
+                    return new BigDecimal(icms.getICMS30().getVICMSDeson());
+                if (icms.getICMS40() != null && icms.getICMS40().getVICMSDeson() != null
+                        && "1".equals(icms.getICMS40().getIndDeduzDeson()))
+                    return new BigDecimal(icms.getICMS40().getVICMSDeson());
+                if (icms.getICMS70() != null && icms.getICMS70().getVICMSDeson() != null
+                        && "1".equals(icms.getICMS70().getIndDeduzDeson()))
+                    return new BigDecimal(icms.getICMS70().getVICMSDeson());
+                if (icms.getICMS90() != null && icms.getICMS90().getVICMSDeson() != null
+                        && "1".equals(icms.getICMS90().getIndDeduzDeson()))
+                    return new BigDecimal(icms.getICMS90().getVICMSDeson());
+                if (icms.getICMSPart() != null && icms.getICMSPart().getVICMSDeson() != null
+                        && "1".equals(icms.getICMSPart().getIndDeduzDeson()))
+                    return new BigDecimal(icms.getICMSPart().getVICMSDeson());
+            }
+        }
+        return BigDecimal.ZERO;
+    }
+
+    /**
+     * Recupera o PIS ST (PISST/vPIS) que compoe o total da nota, so com indSomaPISST=1.
+     *
+     * @param impostos Lista de elementos JAXB do bloco de impostos do produto.
+     * @return Valor ou BigDecimal.ZERO se nao houver, ou se o indicador nao mandar somar.
+     */
+    public static BigDecimal getVPISSTSomado(List<JAXBElement<?>> impostos) {
+        for (JAXBElement<?> elem : impostos) {
+            if (elem.getValue() instanceof br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.PISST) {
+                br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.PISST st =
+                        (br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.PISST) elem.getValue();
+                if ("1".equals(st.getIndSomaPISST()) && st.getVPIS() != null)
+                    return new BigDecimal(st.getVPIS());
+            }
+        }
+        return BigDecimal.ZERO;
+    }
+
+    /**
+     * Recupera a COFINS ST (COFINSST/vCOFINS) que compoe o total da nota, so com indSomaCOFINSST=1.
+     *
+     * @param impostos Lista de elementos JAXB do bloco de impostos do produto.
+     * @return Valor ou BigDecimal.ZERO se nao houver, ou se o indicador nao mandar somar.
+     */
+    public static BigDecimal getVCOFINSSTSomado(List<JAXBElement<?>> impostos) {
+        for (JAXBElement<?> elem : impostos) {
+            if (elem.getValue() instanceof br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.COFINSST) {
+                br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.COFINSST st =
+                        (br.com.swconsultoria.nfe.schemas.TNFe.InfNFe.Det.Imposto.COFINSST) elem.getValue();
+                if ("1".equals(st.getIndSomaCOFINSST()) && st.getVCOFINS() != null)
+                    return new BigDecimal(st.getVCOFINS());
+            }
+        }
+        return BigDecimal.ZERO;
+    }
+
+    /**
+     * Recupera o valor do IPI (vIPI) do produto.
+     *
+     * @param impostos Lista de elementos JAXB do bloco de impostos do produto.
+     * @return Valor do IPI (vIPI) ou BigDecimal.ZERO se nao houver.
+     */
+    public static BigDecimal getVIPI(List<JAXBElement<?>> impostos) {
+        for (JAXBElement<?> elem : impostos) {
+            if (elem.getValue() instanceof br.com.swconsultoria.nfe.schemas.TIpi) {
+                br.com.swconsultoria.nfe.schemas.TIpi ipi =
+                        (br.com.swconsultoria.nfe.schemas.TIpi) elem.getValue();
+                if (ipi.getIPITrib() != null && ipi.getIPITrib().getVIPI() != null)
+                    return new BigDecimal(ipi.getIPITrib().getVIPI());
+            }
+        }
+        return BigDecimal.ZERO;
+    }
+
 }

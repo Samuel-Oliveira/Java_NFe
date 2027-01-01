@@ -1,5 +1,65 @@
 # Notas de versão
 
+## A lancar
+
+### IbsCbsUtil: transicao de 2027
+
+- **`calculaVnfTot`**: IBS, CBS, IS e a monofasia so entram no `vNFTot` a partir de **01/03/2027**, pela
+  data do `dhEmi`. Antes somavam desde 01/01/2027. A cobranca foi adiada (Ato Conjunto RFB/CGIBS 30/2026)
+  e a NT 2025.002-RTC v1.62 diz que ate 28/02/2027 IBS e CBS nao compoem o valor a pagar; somados, o
+  `vNFTot` passa do pagamento e a regra YA03-10 rejeita a NFC-e com 865.
+- **Aliquotas padrao pela data de emissao**: ate 2026, CBS 0,9, IBS UF 0,1 e IBS Mun 0; de 2027 em diante,
+  CBS 10,4, IBS UF 0,05 e IBS Mun 0,05 (Ato Conjunto RFB/CGIBS 29/2026). Antes saiam sempre as de 2026.
+  **Quem nao informa as aliquotas passa a destacar as de 2027**; a informada pelos setters continua
+  prevalecendo. As de 2028 dependem de ato proprio.
+- `setAnoEmissao(2027)` nao diz o mes e conta como depois de 01/03/2027: para nota de janeiro ou fevereiro,
+  use `setDhEmi` ou os construtores que recebem o `dhEmi` ou a `infNFe`.
+- A monofasia nao muda: a CBS continua ad rem desde 01/01/2027, que a SEFAZ aceita.
+
+### IbsCbsUtil: compra governamental
+
+- **O tributo vai para o ente que compra** (`setTpEnteGov`), nas notas de 01/03/2027 a 2028 (LC 214/2025,
+  art. 473; NT 2025.002-RTC, UB18-20, UB37-20 e UB56-20 Excecao 6):
+  - Uniao (1): IBS zerado e `pCBS` com a soma das tres aliquotas, 10,5 em 2027;
+  - Estado (2) e Distrito Federal (3): `pIBSUF` com a soma do IBS, 0,1, e `pIBSMun` zerado;
+  - Municipio (4): `pIBSMun` com a soma do IBS, 0,1, e `pIBSUF` zerado.
+
+  **Informe as aliquotas normais, sem somar antes.** Consorcio publico (5) e Comite Gestor (6) so tem o redutor.
+- **`setPRedutorCompraGov` passa a ter efeito**: o redutor (39,7 em 2027) entra no `pAliqEfet` e no
+  `gTribCompraGov`, e o `gRed` sai em toda compra governamental, como a NT exige. Antes o valor era
+  ignorado; **quem ja reduzia a aliquota por fora deve passar a informar a aliquota cheia**.
+- Basta o `setTpEnteGov` para tratar a operacao como compra governamental; o `IndCompraGov` da tabela, que a
+  SEFAZ nao publica, continua valendo.
+
+### IbsCbsUtil: devolucao, complementar e retornos
+
+- **Novo `setDhEmiReferenciada(infNFe, dhEmiReferenciada)`**: a tributacao repete a da nota de origem, e nao a
+  do dia. Vale para `finNFe` 2 e 4, `tpNFCredito` 01, 03, 04 e 06 e `tpNFDebito` 04 e 09, que a NT 2025.002-RTC
+  dispensa da aliquota vigente; nas demais finalidades a data e ignorada. Seguem a nota de origem as aliquotas
+  padrao, a destinacao da compra governamental e a modalidade da CBS monofasica (esta so nos casos de UB95a-20
+  e UB100-10). **Sem essa chamada, devolver em 2027 uma venda de 2026 destaca CBS de 10,4 em vez de 0,9.**
+- O `calculaVnfTot` continua pela data da propria nota, como na VB01-10.
+
+### IbsCbsUtil: total do item (vItem)
+
+- **Novo `calculaVItem(det, ibsCbs)`**: o valor total do item pelas regras VB01-10 e, no faturamento direto de
+  veiculo novo, VB01-20. Chame depois de preencher todos os impostos do item e grave com `det.setVItem`. IBS,
+  CBS, IS e a monofasia so entram de 01/03/2027 em diante, como no `calculaVnfTot`.
+- O `vItem` passa a ser obrigatorio (1137), e o `vNFTot` a ser a soma dos `vItem` (1094), em 29/03/2027 na
+  homologacao e em 26/04/2027 na producao.
+- Item com `indTot` 0 entra sem o `vProd`, que tambem nao compoe o total da nota. A NT nao trata esse caso.
+- `XmlImpostoUtil` ganha `getVICMSST`, `getVFCPST`, `getVICMSMonoReten`, `getVICMSDesonDeduzido`, `getVIPI`,
+  `getVPISSTSomado` e `getVCOFINSSTSomado`.
+
+### IbsCbsUtil: totais e precisao
+
+- O total do credito presumido (`gIBS/vCredPres` e `gCBS/vCredPres`) passa a ser a soma dos itens. Saia sempre
+  0.00, o que a SEFAZ rejeita com 1086 e 1087.
+- O total do estorno de credito soma os valores ja arredondados dos itens (rejeicoes 1176 e 1177).
+- O `gTribRegular` aplica a reducao do cClassTrib regular; antes informava a aliquota cheia.
+- Aliquota com 4 casas decimais deixa de ser arredondada para 3 no calculo do imposto, inclusive na monofasia
+  ad valorem e no credito presumido.
+
 Versao **4.3.4**. Quebra a compilacao em um ponto que vem do Schema: ver a QUEBRA DE COMPILACAO
 da primeira secao.
 
